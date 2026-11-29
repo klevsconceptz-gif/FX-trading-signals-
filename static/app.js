@@ -9,6 +9,9 @@ let SCAN = null;          // last scan report
 let PAIR = null;          // last pair detail
 let scanInProgress = false; // avoid overlapping manual/automatic refresh requests
 let scanFailed = false;     // the last scan request did not reach the server
+// Always published and always shown at the top of the scan table. Keep in step with
+// fxbot/engine.py ALWAYS_PUBLISHED_SYMBOLS (tests/test_gold_display.py checks this).
+const PINNED_SYMBOLS = ["XAUUSD", "XAGUSD"];
 let sortKey = "confidence";
 let sortDir = -1;
 
@@ -190,7 +193,12 @@ function renderScan() {
   const all = [...(SCAN.signals || []), ...(SCAN.watchlist || [])];
   const listed = [...all, ...(SCAN.unavailable || []).map(unavailableRow)];
   $("#signal-count").textContent = `${listed.length} instruments · click a row for the full plan`;
+  // Gold and silver always sit at the top, in this order, whatever the sort: they are low-confidence
+  // WAIT rows and would otherwise sink to the bottom of the table.
+  const pinRank = (row) => PINNED_SYMBOLS.indexOf(row.symbol);
   listed.sort((a, b) => {
+    const pa = pinRank(a), pb = pinRank(b);
+    if (pa !== -1 || pb !== -1) return (pa === -1 ? PINNED_SYMBOLS.length : pa) - (pb === -1 ? PINNED_SYMBOLS.length : pb);
     const va = a[sortKey], vb = b[sortKey];
     if (typeof va === "number" && typeof vb === "number") return (va - vb) * sortDir;
     return String(va).localeCompare(String(vb)) * sortDir;

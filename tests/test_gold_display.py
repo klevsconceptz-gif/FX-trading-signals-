@@ -27,6 +27,22 @@ def test_unavailable_rows_keep_the_click_through_to_the_pair_view():
     assert 'PAIR.status === "unavailable"' in js
 
 
+def test_gold_and_silver_are_pinned_to_the_top_of_the_scan_table():
+    js = _app_js()
+    assert 'const PINNED_SYMBOLS = ["XAUUSD", "XAGUSD"];' in js
+    assert "const pinRank = (row) => PINNED_SYMBOLS.indexOf(row.symbol);" in js
+    assert "if (pa !== -1 || pb !== -1) return" in js
+
+
+def test_pinned_symbols_match_the_engine_list():
+    engine = (ROOT / "fxbot" / "engine.py").read_text(encoding="utf-8")
+    m = re.search(r'ALWAYS_PUBLISHED_SYMBOLS: tuple\[str, \.\.\.\] = \(([^)]*)\)', engine)
+    assert m, "engine.py must define ALWAYS_PUBLISHED_SYMBOLS"
+    engine_syms = re.findall(r'"([A-Z]+)"', m.group(1))
+    js_syms = re.findall(r'"([A-Z]+)"', re.search(r"const PINNED_SYMBOLS = \[([^\]]*)\]", _app_js()).group(1))
+    assert engine_syms == js_syms
+
+
 def test_publisher_writes_the_unavailable_list_into_the_scan_row():
     src = (ROOT / "fxbot" / "publish.py").read_text(encoding="utf-8")
     assert re.search(r'report\["unavailable"\]\s*=', src)
