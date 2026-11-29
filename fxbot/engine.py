@@ -25,6 +25,29 @@ from .signals import TradePlan, build_plan
 from .strength import CurrencyStrength, compute_strength, correlation_matrix, detect_regime
 from .universe import BY_SYMBOL, format_price, price_digits
 
+# Gold and silver are always in the published scan: on the watchlist and in the instruction feed,
+# even when their confidence ranks them below the top of the WAIT list.
+ALWAYS_PUBLISHED_SYMBOLS: tuple[str, ...] = ("XAUUSD", "XAGUSD")
+WATCHLIST_SIZE = 10          # WAIT rows on the watchlist, ranked by confidence
+INSTRUCTION_WATCH_SIZE = 5   # WAIT rows that get a DO NOT BUY instruction, ranked by confidence
+
+
+def select_watchlist(waiting: list[Any]) -> list[Any]:
+    """The WAIT plans shown on the watchlist: the top ``WATCHLIST_SIZE`` by rank, plus any always-published
+    market that ranked below it. ``waiting`` must already be in rank order."""
+    watch = list(waiting[:WATCHLIST_SIZE])
+    shown = {p.symbol for p in watch}
+    for p in waiting[WATCHLIST_SIZE:]:
+        if p.symbol in ALWAYS_PUBLISHED_SYMBOLS and p.symbol not in shown:
+            watch.append(p)
+            shown.add(p.symbol)
+    return watch
+
+
+def select_instruction_watch(watch: list[Any]) -> list[Any]:
+    """The WAIT plans that get a DO NOT BUY instruction: the top ``INSTRUCTION_WATCH_SIZE`` plus the always-published markets."""
+    return [p for i, p in enumerate(watch) if i < INSTRUCTION_WATCH_SIZE or p.symbol in ALWAYS_PUBLISHED_SYMBOLS]
+
 
 @dataclass
 class MarketReport:
@@ -175,7 +198,7 @@ class MarketEngine:
         plans.sort(key=lambda p: (p.side == "WAIT", -p.confidence))
         self._plans = {p.symbol: p for p in plans}
         active = [p for p in plans if p.side in ("BUY", "SELL")]
-        watch = [p for p in plans if p.side == "WAIT"][:10]
+        watch = select_watchlist([p for p in plans if p.side == "WAIT"])
 
         # 5. distilled instruction stream: when to buy → predicted outcome →
         #    when to sell — one command object per instrument
@@ -269,7 +292,7 @@ class MarketEngine:
                 "reward_per_lot": round(p.risk_amount / p.lots * p.risk_reward, 4) if p.lots else None,
                 "lot_units": BY_SYMBOL[p.symbol].lot_size_units if p.symbol in BY_SYMBOL else None,
             })
-        for p in watch[:5]:
+        for p in select_instruction_watch(watch):
             out.append({
                 "uid": p.symbol,
                 "symbol": p.symbol,
