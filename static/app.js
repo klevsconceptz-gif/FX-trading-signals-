@@ -709,6 +709,7 @@ function showChip(s) {
   const label = s.role === "admin" ? "Admin" : (s.plan_name || "Paid");
   $("#chip-sub-name").textContent = `${label} · ${s.username || s.email}`;
   $("#btn-logout").hidden = false;
+  $("#btn-admin").hidden = s.role !== "admin";   // operators only: the way back to the admin console
 }
 
 function unlockApp(s) {
@@ -724,6 +725,7 @@ function lockPaywall(message, clearSession = false) {
   $("#pw-msg").textContent = message || $("#pw-msg").dataset.default;
   document.body.style.overflow = "hidden";
   $("#chip-sub").hidden = true;
+  $("#btn-admin").hidden = true;
   $("#btn-logout").hidden = !localStorage.getItem("kfx_sub");
 }
 
@@ -744,6 +746,10 @@ if (window.Auth) {
 }
 
 $("#pw-msg").dataset.default = $("#pw-msg").textContent;
+
+$("#btn-admin").addEventListener("click", () => {
+  window.location.href = window.KLEVS ? window.KLEVS.route("admin") : "/admin";
+});
 
 $("#btn-logout").addEventListener("click", () => {
   TRADE = { lotSize: null, loaded: false };   // the next account must not inherit this lot size
