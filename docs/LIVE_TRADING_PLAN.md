@@ -81,9 +81,37 @@ balance; it does not hold customer funds.
 5. Review the demo results with the owner and counsel.
 6. Only then consider live accounts, behind a per-user opt-in and the kill switch.
 
-## 7. Decisions needed from the owner
+## 7. Decisions (owner answers, 2026-11-29)
 
-- Which broker or FCM partner, and in which jurisdiction.
-- Whether the app should only introduce users to the broker, or whether it will also route orders.
-- Whether a Windows host for MT5 is acceptable, or whether a broker API is preferred.
-- Confirmation that live money waits for the forward demo test.
+1. **Broker:** Interactive Brokers (US entity, IBLLC), chosen for its API and US spot gold. See section 8.
+2. **Routing:** the app routes orders from generated signals. Built so far as **paper only**: `fxbot/execution.py`.
+   Live routing is refused in code (`resolve_mode`). No live broker adapter exists.
+3. **API:** the broker's API. The IB adapter is not built yet (it needs IB Gateway running on a host
+   that can reach IBKR, and a paper account). The sandbox cannot reach IBKR's hosts, so nothing has
+   been tested against a broker.
+
+Still open: the legal review and the forward demo test (section 4). No live money until both are done.
+
+## 8. Broker choice
+
+- **Interactive Brokers (IBKR), US entity.** Its US Spot Gold product (`USGOLD`) is open to US
+  legal residents, except residents of Arizona, Montana, New Hampshire and Rhode Island. The minimum
+  order is 1 oz. Commission is 1.5 basis points, with a $2 minimum per trade, on monthly volume up to
+  $500,000. Metals need a trading permission on the account. Sources:
+  https://www.interactivebrokers.com/campus/trading-lessons/trading-spot-gold-and-silver-using-ibkrs-tws/ ,
+  https://www.interactivebrokers.com/en/pricing/commissions-metals.php ,
+  https://www.interactivebrokers.com/support/faq/content/trade-metals-through-interactive-brokers-35791970
+- **Not chosen: OANDA US.** Its API covers currency pairs only. A third-party guide says metals are
+  outside the API's scope for US accounts (https://blog.traderspost.io/article/what-is-oanda-forex-broker).
+  A secondary review says US OANDA funds are not segregated and there is no negative balance protection
+  (https://www.fxempire.com/brokers/oandaus). Check both against OANDA's own disclosures before rejecting it.
+
+**Gaps to close before any routing to IBKR:**
+- The signals are generated on **XAUUSD** (London spot) data. IBKR's US product is **USGOLD**, a
+  different instrument quoted in USD. Its price can differ, so signal levels must be re-checked against
+  USGOLD quotes before an order is placed. This is not built.
+- Forex availability for US clients on IBKR is not verified here. Confirm it during onboarding.
+- Account opening, KYC and the metals permission are the owner's actions. The app does not create
+  accounts or handle broker credentials.
+- The sandbox cannot reach IBKR. Adapter testing needs a machine with IB Gateway and a paper account.
+

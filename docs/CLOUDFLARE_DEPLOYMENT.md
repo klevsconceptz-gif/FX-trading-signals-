@@ -237,6 +237,8 @@ FastAPI app (set on the host that runs `fxbot.server`, for local or self-hosted 
 | Name | Purpose |
 |---|---|
 | `KFX_LIVE_DATA` | `1` (default) for live market data, `0` for the synthetic market |
+| `KFX_EXECUTION_MODE` | `off` (default) or `paper`. Paper routes the published signals to a paper broker only. `live` is refused in this release (see `docs/LIVE_TRADING_PLAN.md`). Not read by the Cloudflare deployment yet |
+| `KFX_KILL_SWITCH` | `1` halts all order routing at once. Not read by the Cloudflare deployment yet |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_EMAIL_ADDRESS`, `KFX_ADMIN_PHONE` | Admin bootstrap for the FastAPI app |
 | `KFX_SIGNAL_ENGINE_TOKEN` | Used by the FastAPI internal engine route only. The Cloudflare deployment does not use it |
 | `KLEVS_DATABASE_URL` | Database URL for the FastAPI app. Unset uses SQLite at `data/klevs.db` |
