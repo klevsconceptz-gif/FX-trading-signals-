@@ -65,17 +65,55 @@ test("crypto deposit: non-US brokers that take crypto qualify; IG does not; unco
   for (const m of r.matches) assert.ok(m.caveats.some((c) => /Crypto deposits depend on your country/.test(c)));
 });
 
-test("crypto deposit for a US resident: nothing qualifies, because the US brokers are unconfirmed or refuse it", () => {
+test("crypto deposit for a US resident: no US broker offers spot FX with crypto, and the refusals say why", () => {
   const r = bestFit({ instrument: "fx_spot", residence: "us", deposit: "crypto" });
   assert.deepEqual(ids(r), []);
-  assert.match(excludedFor(r, "tastyfx").reasons[0], /not confirmed/);
+  assert.match(excludedFor(r, "tastyfx").reasons[0], /does not take crypto deposits/);
   assert.match(excludedFor(r, "oanda_us").reasons[0], /does not take crypto deposits/);
+  assert.match(excludedFor(r, "ibkr").reasons[0], /no FX|currency pairs|Spot currency/);
+});
+
+test("crypto deposit for US gold ETFs: IBKR, tastytrade and Alpaca are listed, each with its own crypto limits", () => {
+  const r = bestFit({ instrument: "gold_etf", residence: "us", deposit: "crypto" });
+  assert.deepEqual(ids(r).sort(), ["alpaca", "ibkr", "tastytrade"]);
+  const ibkr = r.matches.find((m) => m.id === "ibkr");
+  assert.ok(ibkr.caveats.some((c) => /Stablecoins only/.test(c)));
+  const tt = r.matches.find((m) => m.id === "tastytrade");
+  assert.ok(tt.caveats.some((c) => /individual crypto-enabled accounts/.test(c)));
+  const alp = r.matches.find((m) => m.id === "alpaca");
+  assert.ok(alp.caveats.some((c) => /USDC/.test(c)));
+});
+
+test("an unconfirmed crypto answer is listed with a 'not confirmed' caveat, never counted as yes", () => {
+  const unknown = [{
+    id: "x", name: "X broker", serves: { us: true, non_us: true },
+    instruments: { fx_spot: true }, api: { available: true, type: "t", sandbox: null }, paper: null,
+    api_min_balance_usd: null, deposits: { crypto: null, card: true, bank: true }, funds_protection: "f",
+    metals_note: null, sources: ["https://example.test/x"], deposit_notes: {},
+  }];
+  const r = bestFit({ instrument: "fx_spot", residence: "us", deposit: "crypto" }, unknown);
+  assert.deepEqual(r.matches.map((m) => m.id), ["x"]);
+  assert.ok(!r.matches[0].reasons.some((x) => /accepts crypto/.test(x)));
+  assert.ok(r.matches[0].caveats.some((c) => /Crypto deposit: not confirmed/.test(c)));
+});
+
+test("every broker's crypto answer is confirmed (true or false), and a true answer says what it covers", () => {
+  for (const b of BROKERS) {
+    assert.ok(b.deposits.crypto === true || b.deposits.crypto === false, `${b.id} crypto is not confirmed`);
+    if (b.deposits.crypto === true) {
+      assert.ok(b.deposit_notes && b.deposit_notes.crypto, `${b.id} needs a note on what crypto it takes`);
+    }
+    if (b.deposits.crypto === false) {
+      assert.ok(b.sources.length > 0, `${b.id} needs a source for the crypto refusal`);
+    }
+  }
 });
 
 test("a card or bank requirement excludes brokers where that method is unconfirmed", () => {
   const card = bestFit({ instrument: "gold_futures", residence: "us", deposit: "card" });
-  assert.deepEqual(ids(card), []);
-  assert.match(excludedFor(card, "ibkr").reasons[0], /not confirmed/);
+  assert.deepEqual(ids(card), ["ibkr"]);
+  assert.match(excludedFor(card, "tradovate").reasons[0], /card deposits: not confirmed|offers gold futures|not confirmed/);
+  assert.match(excludedFor(card, "tastytrade").reasons[0], /not confirmed/);
 
   const bank = bestFit({ instrument: "gold_etf", residence: "us", deposit: "bank" });
   assert.deepEqual(ids(bank).sort(), ["alpaca", "ibkr", "tastytrade"]);

@@ -37,7 +37,11 @@ export const BROKERS = [
     api: { available: true, type: "TWS API / Client Portal Web API (needs IB Gateway or TWS running)", sandbox: true },
     paper: true,
     api_min_balance_usd: null,                     // no universal minimum for basic API connectivity on a cash account
-    deposits: { crypto: null, card: null, bank: true },
+    deposits: { crypto: true, card: true, bank: true },
+    deposit_notes: {
+      crypto: "Stablecoins only (USDC, PYUSD, RLUSD), sent from your own wallet through zerohash. Individual accounts in supported countries; $10 minimum, $25,000 per day. Stablecoins are converted to USD on arrival.",
+      card: "Debit card only, for IBKR LLC accounts; first deposit up to $1,000, then up to $10,000 a year.",
+    },
     funds_protection: "SIPC for securities; futures segregated under CFTC rules",
     metals_note: "Metals need a trading permission. USGOLD is not available in AZ, MT, NH or RI.",
     sources: [
@@ -45,6 +49,9 @@ export const BROKERS = [
       "https://www.interactivebrokers.com/en/pricing/commissions-metals.php",
       "https://www.interactivebrokers.com/support/faq/content/trade-metals-through-interactive-brokers-35791970",
       "https://www.interactivebrokers.com/support/faq/content/ibkr-spot-metals-delivery-offering-154832847",
+      "https://www.interactivebrokers.com/en/trading/stablecoin.php",
+      "https://www.interactivebrokers.com/support/faq/content/deposit-via-stablecoin-1331500535",
+      "https://www.interactivebrokers.com/lib/cstools/faq/#/content/1315480207",
     ],
   },
   {
@@ -57,10 +64,15 @@ export const BROKERS = [
     api: { available: true, type: "REST v20 (currency pairs only)", sandbox: true },
     paper: true,
     api_min_balance_usd: null,
-    deposits: { crypto: false, card: null, bank: null },   // crypto is through Paxos, a separate product
+    deposits: { crypto: false, card: true, bank: true },
+    deposit_notes: {
+      card: "Visa or Mastercard debit cards only; $20,000 per calendar month. Credit cards and prepaid cards are not accepted.",
+      crypto: "OANDA's help page says crypto cannot be deposited to its spot crypto account. Crypto is traded through Paxos, a separate product, funded in USD.",
+    },
     funds_protection: "Not segregated and no negative-balance protection for US accounts (secondary review; check OANDA's disclosures)",
     metals_note: "The API covers currency pairs only. Metals and CFDs are outside its US scope.",
     sources: [
+      "https://help.oanda.com/us/en/faqs/deposit-methods-us.htm",
       "https://developer.oanda.com/rest-live-v20/development-guide/",
       "https://blog.traderspost.io/article/what-is-oanda-forex-broker",
       "https://www.fxempire.com/brokers/oandaus",
@@ -77,10 +89,17 @@ export const BROKERS = [
     api: { available: null, type: "not confirmed", sandbox: null },
     paper: null,
     api_min_balance_usd: null,
-    deposits: { crypto: null, card: null, bank: null },
+    deposits: { crypto: false, card: true, bank: true },
+    deposit_notes: {
+      crypto: "tastyfx's own deposit help covers bank accounts and debit cards only; crypto is not offered to its US clients.",
+      card: "Debit card, verified through the app. Credit cards are not accepted.",
+    },
     funds_protection: "CFTC/NFA retail forex regime (secondary review; check the broker's disclosures)",
     metals_note: "US retail forex only. No gold products are confirmed for this entity.",
     sources: [
+      "https://www.tastyfx.com/help-and-support/deposits/how-do-i-add-my-bank-account-to-deposit-funds/",
+      "https://www.tastyfx.com/help-and-support/deposits/how-do-i-verify-my-debit-card-by-desktop/",
+      "https://www.forexbrokers.com/reviews/tastyfx",
       "https://www.fx-find.com/broker-reviews/ig-review/",
       "https://www.dailyforex.com/forex-brokers/best-forex-brokers/usa",
     ],
@@ -95,12 +114,18 @@ export const BROKERS = [
     api: { available: true, type: "REST (demo and live hosts); market data needs a CME agreement", sandbox: true },
     paper: true,
     api_min_balance_usd: 1000,                      // a live, funded account of at least $1,000, plus a $25/month add-on
-    deposits: { crypto: null, card: true, bank: true },   // ACH, debit card, Apple/Google Pay, wire (secondary source)
+    deposits: { crypto: false, card: true, bank: true },
+    deposit_notes: {
+      crypto: "Not in Tradovate's list of deposit methods (wire, check, ACH, debit card).",
+      card: "Debit card only, individual brokerage accounts; $5 minimum, $5,000 per day; one card at a time. Credit cards are not accepted.",
+    },
     funds_protection: "Futures; not SIPC-protected",
     metals_note: "Real-time market data through the API needs a separate CME agreement (secondary source: $290–$500/month).",
     sources: [
       "https://support.tradovate.com/s/article/Tradovate-API-Access?language=en_US",
       "https://tradovate.zendesk.com/hc/en-us/articles/4403105829523-How-Do-I-Get-Access-to-the-Tradovate-API",
+      "https://tradovate.zendesk.com/hc/en-us/articles/205815927-How-can-I-deposit-funds-into-my-account",
+      "https://support.tradovate.com/s/article/Depositing-Funds-Debit-Card-Tradovate?language=en_US",
       "https://www.fx-brokers.com/broker-reviews/tradovate-review/",
     ],
   },
@@ -114,10 +139,16 @@ export const BROKERS = [
     api: { available: true, type: "Open API: REST over HTTPS + WebSocket (DXLink market data)", sandbox: true },
     paper: true,                                    // sandbox at api.cert.tastyworks.com
     api_min_balance_usd: null,                      // not confirmed: check the account requirements
-    deposits: { crypto: false, card: null, bank: true },   // ACH and wire (secondary source)
+    deposits: { crypto: true, card: null, bank: true },
+    deposit_notes: {
+      crypto: "Stablecoins only (USDC, USDT, PYUSD, RLUSD), $1 minimum, for individual crypto-enabled accounts. Not available in IRAs or joint accounts. Stablecoin withdrawals are not supported.",
+    },
     funds_protection: "Futures positions and cash segregated by Apex Clearing; futures are not SIPC-protected",
     metals_note: "Futures carry higher leverage than equity margin.",
     sources: [
+      "https://support.tastytrade.com/support/s/solutions/articles/Stablecoin-Transfers",
+      "https://tastytrade.com/learn/accounts/account-resources/how-to-fund/",
+      "https://tastytrade.com/crypto/",
       "https://developer.tastytrade.com/reference/instruments/getInstrumentsFutures/",
       "https://developer.tastytrade.com/docs/concepts/market-data/",
       "https://tastytrade.com/learn/trading-products/futures/available-futures-products/",
@@ -134,11 +165,18 @@ export const BROKERS = [
     api: { available: true, type: "REST trading API (free paper trading)", sandbox: true },
     paper: true,
     api_min_balance_usd: null,                      // $0 minimum deposit (secondary source)
-    deposits: { crypto: false, card: false, bank: true },  // ACH; no card funding (secondary source)
+    deposits: { crypto: true, card: false, bank: true },
+    deposit_notes: {
+      crypto: "USDC through Alpaca's Crypto Wallets, for users who have signed the crypto agreement in supported US states and international jurisdictions. No Alpaca deposit fee; you pay network fees.",
+      card: "Alpaca's funding options list ACH, wire, local currency transfer and crypto, not card.",
+    },
     funds_protection: "SIPC for securities",
     metals_note: "No forex, futures or spot gold. Gold exposure is through ETF shares, which track gold and do not match XAUUSD.",
     sources: [
       "https://docs.alpaca.markets/docs/about-alpaca",
+      "https://docs.alpaca.markets/us/docs/crypto-wallets-api",
+      "https://alpaca.markets/learn/fund-live-trading-account",
+      "https://alpaca.markets/support/crypto-wallet-faq",
       "https://brokerchooser.com/broker-reviews/alpaca-trading-review",
     ],
   },
@@ -154,10 +192,14 @@ export const BROKERS = [
     api: { available: true, type: "OpenAPI (REST) and FIX API for qualifying clients", sandbox: null },
     paper: null,                                    // not confirmed
     api_min_balance_usd: null,
-    deposits: { crypto: null, card: null, bank: true },   // bank transfer not separately confirmed here
+    deposits: { crypto: false, card: null, bank: true },
+    deposit_notes: {
+      crypto: "Saxo's help center says it does not allow funding or withdrawal in cryptocurrencies.",
+    },
     funds_protection: "Client-money rules; Danish Guarantee Fund for Danish-booked clients; FSCS for the UK entity",
     metals_note: "Gold spot CFDs; retail leverage follows ESMA limits in the EU and UK. Eligibility depends on your country.",
     sources: [
+      "https://www.help.saxo/hc/en-us/articles/360020420978-Can-I-deposit-or-withdraw-cryptocurrencies-to-from-my-account",
       "https://www.home.saxo/en-mena/products/cfds",
       "https://www.tradingpedia.com/forex-brokers/saxo-bank/",
     ],
@@ -172,10 +214,16 @@ export const BROKERS = [
     api: { available: true, type: "REST and Streaming API (labs.ig.com)", sandbox: null },
     paper: null,
     api_min_balance_usd: null,
-    deposits: { crypto: false, card: true, bank: true },  // crypto not supported (secondary); card/bank not separately confirmed
+    deposits: { crypto: false, card: true, bank: true },
+    deposit_notes: {
+      crypto: "IG's crypto help says you cannot deposit or withdraw crypto from external wallets; IG's Australian payment list has no crypto.",
+      card: "Visa, Mastercard and debit cards in the Australian and UK help pages; the card must be in your name.",
+    },
     funds_protection: "FSCS up to £85,000 on the UK entity; segregated client funds on the ASIC entity",
     metals_note: "Restricted countries include Cuba, Venezuela, the US, Russia, Iran, Iraq, North Korea, Afghanistan and Belarus.",
     sources: [
+      "https://www.ig.com/uk/help-and-support/ig-crypto-48136b48/getting-started-90d7f827/how-do-i-fund-and-withdraw-from-my-cryptocurrency-accoun-e1b9b859",
+      "https://intercom-help.eu/ig-prod-help-center/en/articles/675992-payments",
       "https://www.iggroup.com/governance/regulations",
       "https://www.fx-find.com/broker-reviews/ig-review/",
       "https://opesadvisors.com/ig-markets/",
@@ -191,10 +239,16 @@ export const BROKERS = [
     api: { available: null, type: "MT4/MT5 and cTrader platforms; API not confirmed", sandbox: null },
     paper: null,
     api_min_balance_usd: null,
-    deposits: { crypto: true, card: null, bank: null },   // crypto (USDT) deposits, $25 minimum (secondary source)
+    deposits: { crypto: true, card: true, bank: true },
+    deposit_notes: {
+      crypto: "USDT and other crypto through approved providers, with no deposit fee from Pepperstone. Availability depends on your entity and country; some pages show a $10 or $25 minimum.",
+      card: "Visa and Mastercard, instant, no Pepperstone fee on the official funding pages.",
+    },
     funds_protection: "Entity-dependent (for example segregated client funds under ASIC and FCA rules)",
     metals_note: "Crypto deposits depend on your country and entity. Crypto CFDs are not available to UK retail clients.",
     sources: [
+      "https://pepperstone.com/en/support/instruction-for-using-usdt-payment/",
+      "https://pepperstone.com/en/trading/funding-methods",
       "https://www.bestbrokers.com/forex-brokers/forex-brokers-accepting-cryptocurrencies/",
       "https://investingchef.com/brokers/us-clients/",
       "https://investingintheweb.com/brokers/mt5-crypto-brokers/",
@@ -210,10 +264,14 @@ export const BROKERS = [
     api: { available: null, type: "MT4/MT5, cTrader and TradingView; API not confirmed", sandbox: null },
     paper: null,
     api_min_balance_usd: null,
-    deposits: { crypto: true, card: null, bank: null },   // "no minimum for crypto" (secondary source)
+    deposits: { crypto: true, card: true, bank: true },
+    deposit_notes: {
+      crypto: "Listed on FP Markets' own funding page. Reviews say crypto is available in some regions only; the deposit page shows which apply to you.",
+    },
     funds_protection: "Entity-dependent",
     metals_note: "Crypto deposits depend on your country and entity. Commodity CFDs are listed; gold is not confirmed here.",
     sources: [
+      "https://www.fpmarkets.com/funding/",
       "https://www.bestbrokers.com/forex-brokers/forex-brokers-accepting-cryptocurrencies/",
       "https://investingchef.com/brokers/us-clients/",
       "https://investingintheweb.com/brokers/mt5-crypto-brokers/",
@@ -266,10 +324,16 @@ export function bestFit(criteria, brokers = BROKERS) {
 
     if (deposit !== "any") {
       const ok = b.deposits[deposit];
-      if (ok === null) { out(b, [`${DEPOSIT_SHORT[deposit]} deposits: not confirmed`]); continue; }
-      if (!ok) { out(b, [`does not take ${DEPOSIT_SHORT[deposit]} deposits`]); continue; }
-      reasons.push(`accepts ${DEPOSIT_SHORT[deposit]} deposits`);
+      if (ok === false) { out(b, [`does not take ${DEPOSIT_SHORT[deposit]} deposits`]); continue; }
+      if (ok === null && deposit !== "crypto") { out(b, [`${DEPOSIT_SHORT[deposit]} deposits: not confirmed`]); continue; }
+      if (ok === null) {
+        // Crypto is listed even when unconfirmed, so the user can see it, but it is never counted as yes.
+        caveats.push("Crypto deposit: not confirmed for this broker. It is listed, but that is not a yes.");
+      } else {
+        reasons.push(`accepts ${DEPOSIT_SHORT[deposit]} deposits`);
+      }
       if (deposit === "crypto") caveats.push("Crypto deposits depend on your country and the entity that serves you. Check the broker's deposit page for your country.");
+      if (b.deposit_notes && b.deposit_notes[deposit]) caveats.push(b.deposit_notes[deposit]);
     }
 
     if (criteria.api) {
