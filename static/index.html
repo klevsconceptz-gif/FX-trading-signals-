@@ -224,6 +224,30 @@
         Past (backtest) performance does not guarantee future results.</p>
       </div>
     </div>
+
+    <div class="card" id="broker-finder">
+      <h2>Find your broker</h2>
+      <p class="hint">Tell us what you want to trade. We list the US brokers that fit, and why. This is
+        information only: nothing is sent to a broker, and you choose and open your own account.
+        Brokers are listed as of 2026-11-29; check their current terms.</p>
+      <form id="broker-form" class="broker-form">
+        <label>What do you want to trade
+          <select name="instrument" id="bf-instrument">
+            <option value="gold_futures">Gold futures (GC / micro MGC)</option>
+            <option value="gold_spot_us">US Spot Gold (unallocated)</option>
+            <option value="gold_etf">Gold ETF shares (GLD, IAU)</option>
+            <option value="fx_spot">Spot currency pairs (EUR/USD, …)</option>
+          </select>
+        </label>
+        <label>Starting balance you can put in (USD, optional)
+          <input type="number" name="budget_usd" id="bf-budget" min="0" step="100" placeholder="e.g. 500" />
+        </label>
+        <label class="check"><input type="checkbox" name="api" id="bf-api" /> I need API access to route orders</label>
+        <label class="check"><input type="checkbox" name="paper" id="bf-paper" checked /> I want a paper or demo account first</label>
+        <button class="refresh" type="submit">Find my best fit</button>
+      </form>
+      <div id="broker-results" class="broker-results" aria-live="polite"></div>
+    </div>
   </section>
 </main>
 

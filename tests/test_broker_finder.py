@@ -1,0 +1,40 @@
+"""Find-your-broker panel: present on the How it works tab, public endpoint, escaped output."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _read(rel):
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_panel_and_form_are_in_the_how_it_works_tab():
+    html = _read("static/index.html")
+    about = html[html.index('id="tab-about"'):]
+    assert 'id="broker-finder"' in about
+    for field in ("bf-instrument", "bf-budget", "bf-api", "bf-paper", "broker-results"):
+        assert f'id="{field}"' in html or f'name="{field}"' in html or field in html
+
+
+def test_panel_states_it_is_information_only():
+    html = _read("static/index.html")
+    assert "information only" in html.lower()
+
+
+def test_app_calls_the_public_best_fit_endpoint_and_escapes_output():
+    js = _read("static/app.js")
+    assert "/api/brokers/best-fit?" in js
+    assert "function renderBrokerMatches" in js
+    block = js[js.index("function renderBrokerMatches"):]
+    block = block[:block.index("\n}\n")]
+    assert "${esc(m.name)}" in block and "${esc(r.disclaimer)}" in block
+
+
+def test_worker_routes_are_public_and_read_only():
+    src = _read("worker/src/index.js")
+    assert 'path === "/api/brokers" && method === "GET"' in src
+    assert 'path === "/api/brokers/best-fit" && method === "GET"' in src
+    # the broker routes must not require a login or a payment
+    i = src.index('path === "/api/brokers" && method === "GET"')
+    assert "requirePaidAccess" not in src[i:i + 400]

@@ -94,6 +94,12 @@ Still open: the legal review and the forward demo test (section 4). No live mone
 
 ## 8. Broker choice
 
+The broker list and the best-fit matcher live in `worker/src/brokers.js`, the single source for broker
+facts. They are served at `GET /api/brokers` and `GET /api/brokers/best-fit`, and shown in the "Find your
+broker" card on the How it works tab. Five US brokers are listed: Interactive Brokers, OANDA (US),
+tastytrade, Tradovate and Alpaca. Each fact has a source, and unconfirmed facts are excluded from
+matches, not guessed. The text below is the earlier IBKR analysis.
+
 - **Interactive Brokers (IBKR), US entity.** Its US Spot Gold product (`USGOLD`) is open to US
   legal residents, except residents of Arizona, Montana, New Hampshire and Rhode Island. The minimum
   order is 1 oz. Commission is 1.5 basis points, with a $2 minimum per trade, on monthly volume up to
