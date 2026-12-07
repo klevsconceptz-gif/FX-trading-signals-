@@ -38,3 +38,19 @@ def test_worker_routes_are_public_and_read_only():
     # the broker routes must not require a login or a payment
     i = src.index('path === "/api/brokers" && method === "GET"')
     assert "requirePaidAccess" not in src[i:i + 400]
+
+
+def test_form_asks_for_residence_and_funding_method_and_the_app_sends_both():
+    html = _read("static/index.html")
+    assert 'id="bf-residence"' in html and 'value="us"' in html and 'value="non_us"' in html
+    assert 'id="bf-deposit"' in html
+    for method in ("crypto", "card", "bank"):
+        assert f'value="{method}"' in html
+    js = _read("static/app.js")
+    assert 'residence: $("#bf-residence").value' in js
+    assert 'deposit: $("#bf-deposit").value' in js
+
+
+def test_the_panel_says_no_deposit_is_taken_here():
+    html = _read("static/index.html")
+    assert "no deposit is taken" in html

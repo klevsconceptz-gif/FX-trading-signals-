@@ -858,7 +858,13 @@ async function runBrokerFinder(event) {
   if (event) event.preventDefault();
   const out = $("#broker-results");
   const instrument = $("#bf-instrument").value;
-  const params = new URLSearchParams({ instrument, api: $("#bf-api").checked ? "1" : "0", paper: $("#bf-paper").checked ? "1" : "0" });
+  const params = new URLSearchParams({
+    instrument,
+    residence: $("#bf-residence").value,
+    deposit: $("#bf-deposit").value,
+    api: $("#bf-api").checked ? "1" : "0",
+    paper: $("#bf-paper").checked ? "1" : "0",
+  });
   const budget = $("#bf-budget").value;
   if (budget !== "") params.set("budget_usd", budget);
   out.innerHTML = `<p class="hint">Finding brokers…</p>`;
@@ -882,11 +888,12 @@ function renderBrokerMatches(r) {
         ${m.caveats.length ? `<details><summary>Things to check</summary><ul>${list(m.caveats)}</ul></details>` : ""}
         <p class="hint">Sources: ${m.sources.map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n + 1}</a>`).join(" ")}</p>
       </div>`).join("")
-    : `<p class="warn">No broker in our list fits all of these choices. Try removing one, or check the brokers below.</p>`;
+    : `<p class="warn">No broker in our list fits all of these choices. Try changing one, such as the funding method or the API requirement.</p>`;
   const excluded = r.excluded.length
     ? `<details><summary>Not a fit (${r.excluded.length})</summary><ul>${r.excluded.map((e) => `<li><b>${esc(e.name)}</b>: ${esc(e.reasons.join("; "))}</li>`).join("")}</ul></details>`
     : "";
-  return `${cards}${excluded}<p class="disclaimer">${esc(r.disclaimer)}</p>`;
+  const notes = (r.notes || []).map((n) => `<p class="hint">${esc(n)}</p>`).join("");
+  return `${notes}${cards}${excluded}<p class="disclaimer">${esc(r.disclaimer)}</p>`;
 }
 
 $("#broker-form").addEventListener("submit", runBrokerFinder);

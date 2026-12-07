@@ -227,9 +227,9 @@
 
     <div class="card" id="broker-finder">
       <h2>Find your broker</h2>
-      <p class="hint">Tell us what you want to trade. We list the US brokers that fit, and why. This is
-        information only: nothing is sent to a broker, and you choose and open your own account.
-        Brokers are listed as of 2026-11-29; check their current terms.</p>
+      <p class="hint">Tell us where you live, what you want to trade and how you will fund it. We list the
+        brokers that fit, and why. This is information only: nothing is sent to a broker, no deposit is taken
+        here, and you choose and open your own account. Amounts are in USD. Facts come from the sources listed for each broker; check their current terms before you open an account.</p>
       <form id="broker-form" class="broker-form">
         <label>What do you want to trade
           <select name="instrument" id="bf-instrument">
@@ -239,7 +239,22 @@
             <option value="fx_spot">Spot currency pairs (EUR/USD, …)</option>
           </select>
         </label>
-        <label>Starting balance you can put in (USD, optional)
+        <label>Where do you live
+          <select name="residence" id="bf-residence">
+            <option value="">Choose</option>
+            <option value="us">United States</option>
+            <option value="non_us">Outside the United States</option>
+          </select>
+        </label>
+        <label>How you will fund the account
+          <select name="deposit" id="bf-deposit">
+            <option value="any">Any method</option>
+            <option value="crypto">Crypto (the broker converts it to USD)</option>
+            <option value="card">Card (authenticated, e.g. 3-D Secure)</option>
+            <option value="bank">Bank transfer or wire</option>
+          </select>
+        </label>
+        <label>Amount you can start with (USD equivalent, optional)
           <input type="number" name="budget_usd" id="bf-budget" min="0" step="100" placeholder="e.g. 500" />
         </label>
         <label class="check"><input type="checkbox" name="api" id="bf-api" /> I need API access to route orders</label>

@@ -96,9 +96,27 @@ Still open: the legal review and the forward demo test (section 4). No live mone
 
 The broker list and the best-fit matcher live in `worker/src/brokers.js`, the single source for broker
 facts. They are served at `GET /api/brokers` and `GET /api/brokers/best-fit`, and shown in the "Find your
-broker" card on the How it works tab. Five US brokers are listed: Interactive Brokers, OANDA (US),
-tastytrade, Tradovate and Alpaca. Each fact has a source, and unconfirmed facts are excluded from
-matches, not guessed. The text below is the earlier IBKR analysis.
+broker" card on the How it works tab. The list covers US brokers (Interactive Brokers, OANDA US, tastyfx,
+Tradovate, tastytrade, Alpaca) and brokers outside the US (Saxo, IG, Pepperstone, FP Markets). Each fact has
+a source, and an unconfirmed fact excludes a broker from matches rather than being assumed. Residence and
+funding method are filters. The text below is the earlier IBKR analysis.
+
+## 9. Residence and funding (2026-11-29)
+
+- **Residence decides the broker.** Most offshore brokers refuse US residents. US residents can use the
+  US-regulated brokers in the list. Everyone else sees the non-US brokers that serve their country. A US
+  resident is not shown offshore brokers, because they usually provide no US protection.
+- **Crypto deposits are the broker's rule.** Some regulated non-US brokers accept crypto deposits in some
+  countries (sources in the registry). Crypto deposits depend on the broker's entity and the user's
+  country. The app does not take crypto.
+- **Authenticated card or bank payments** are the broker's rule too. The registry records what each broker
+  reports, and a broker with no confirmed method is excluded from that filter.
+- **Amounts are shown in USD.** A broker that takes crypto converts it at its own rate.
+- **The app takes no money.** Taking or routing customer deposits, or converting crypto, would make the
+  app a payment intermediary. That likely needs money-transmitter, AML/KYC and sanctions compliance (US
+  federal and state rules, and the rules of each country served). This needs legal review before any
+  such feature is built. It is not built.
+
 
 - **Interactive Brokers (IBKR), US entity.** Its US Spot Gold product (`USGOLD`) is open to US
   legal residents, except residents of Arizona, Montana, New Hampshire and Rhode Island. The minimum

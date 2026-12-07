@@ -4,63 +4,102 @@ import worker from "../src/index.js";
 import { BROKERS, bestFit, listBrokers, parseCriteria } from "../src/brokers.js";
 
 const ids = (r) => r.matches.map((m) => m.id);
-const excludedIds = (r) => r.excluded.map((e) => e.id);
+const excludedFor = (r, id) => r.excluded.find((e) => e.id === id);
 
-test("every broker has a source and a boolean or null for each instrument", () => {
+test("every broker has sources and a true, false or null answer for each instrument and deposit method", () => {
   for (const b of BROKERS) {
     assert.ok(b.sources.length > 0, `${b.id} needs a source`);
-    for (const v of Object.values(b.instruments)) assert.ok(v === true || v === false || v === null, b.id);
+    for (const v of [...Object.values(b.instruments), ...Object.values(b.deposits)]) {
+      assert.ok(v === true || v === false || v === null, b.id);
+    }
+    assert.ok("us" in b.serves && "non_us" in b.serves, `${b.id} needs residence rules`);
   }
 });
 
-test("US spot gold: only Interactive Brokers qualifies among the listed brokers", () => {
-  const r = bestFit({ instrument: "gold_spot_us" });
-  assert.deepEqual(ids(r), ["ibkr"]);
+test("US spot gold: only Interactive Brokers qualifies", () => {
+  assert.deepEqual(ids(bestFit({ instrument: "gold_spot_us" })), ["ibkr"]);
 });
 
-test("gold futures: IBKR and tastytrade qualify; Tradovate is excluded as not confirmed", () => {
+test("gold futures: IBKR and tastytrade qualify; Tradovate is excluded because its gold contract is unconfirmed", () => {
   const r = bestFit({ instrument: "gold_futures" });
   assert.deepEqual(ids(r).sort(), ["ibkr", "tastytrade"]);
-  assert.ok(excludedIds(r).includes("tradovate"));
-  const t = r.excluded.find((e) => e.id === "tradovate");
-  assert.match(t.reasons[0], /not confirmed/);
+  assert.match(excludedFor(r, "tradovate").reasons[0], /not confirmed/);
 });
 
-test("spot FX pairs: OANDA US qualifies; IBKR is not confirmed for US forex", () => {
+test("spot FX without a residence: US and non-US brokers that are confirmed appear; unconfirmed ones do not", () => {
   const r = bestFit({ instrument: "fx_spot" });
+  assert.deepEqual(ids(r).sort(), ["fp_markets", "ig", "oanda_us", "pepperstone", "tastyfx"].sort());
+  assert.match(excludedFor(r, "ibkr").reasons[0], /not confirmed/);
+  assert.match(excludedFor(r, "saxo").reasons[0], /not confirmed/);
+  assert.ok(r.notes.some((n) => /residence/i.test(n)));
+});
+
+test("a US resident sees only US brokers, and non-US brokers say why they are out", () => {
+  const r = bestFit({ instrument: "fx_spot", residence: "us" });
+  assert.deepEqual(ids(r).sort(), ["oanda_us", "tastyfx"]);
+  assert.match(excludedFor(r, "pepperstone").reasons[0], /does not accept US residents/);
+  assert.equal(r.notes.length, 0);
+});
+
+test("a US resident asking for a spot gold CFD gets no match, with reasons", () => {
+  const r = bestFit({ instrument: "gold_cfd", residence: "us" });
+  assert.deepEqual(ids(r), []);
+  assert.ok(r.excluded.every((e) => e.reasons.length > 0));
+});
+
+test("a non-US resident sees non-US brokers for a gold CFD", () => {
+  const r = bestFit({ instrument: "gold_cfd", residence: "non_us" });
+  assert.deepEqual(ids(r).sort(), ["ig", "saxo"]);
+});
+
+test("a non-US resident is not shown US-only brokers that have no confirmed non-US eligibility", () => {
+  const r = bestFit({ instrument: "gold_spot_us", residence: "non_us" });
+  assert.deepEqual(ids(r), []);
+  assert.match(excludedFor(r, "ibkr").reasons[0], /eligibility for your country is not confirmed/);
+});
+
+test("crypto deposit: non-US brokers that take crypto qualify; IG does not; unconfirmed ones are excluded", () => {
+  const r = bestFit({ instrument: "fx_spot", residence: "non_us", deposit: "crypto" });
+  assert.deepEqual(ids(r).sort(), ["fp_markets", "pepperstone"]);
+  assert.match(excludedFor(r, "ig").reasons[0], /does not take crypto deposits/);
+  for (const m of r.matches) assert.ok(m.caveats.some((c) => /Crypto deposits depend on your country/.test(c)));
+});
+
+test("crypto deposit for a US resident: nothing qualifies, because the US brokers are unconfirmed or refuse it", () => {
+  const r = bestFit({ instrument: "fx_spot", residence: "us", deposit: "crypto" });
+  assert.deepEqual(ids(r), []);
+  assert.match(excludedFor(r, "tastyfx").reasons[0], /not confirmed/);
+  assert.match(excludedFor(r, "oanda_us").reasons[0], /does not take crypto deposits/);
+});
+
+test("a card or bank requirement excludes brokers where that method is unconfirmed", () => {
+  const card = bestFit({ instrument: "gold_futures", residence: "us", deposit: "card" });
+  assert.deepEqual(ids(card), []);
+  assert.match(excludedFor(card, "ibkr").reasons[0], /not confirmed/);
+
+  const bank = bestFit({ instrument: "gold_etf", residence: "us", deposit: "bank" });
+  assert.deepEqual(ids(bank).sort(), ["alpaca", "ibkr", "tastytrade"]);
+});
+
+test("API required: brokers without a confirmed API are excluded", () => {
+  const r = bestFit({ instrument: "fx_spot", residence: "non_us", api: true });
+  assert.ok(!ids(r).includes("pepperstone"));
+  assert.match(excludedFor(r, "pepperstone").reasons[0], /API access: not confirmed/);
+});
+
+test("paper trading required: brokers without a confirmed paper account are excluded", () => {
+  const r = bestFit({ instrument: "fx_spot", residence: "us", paper: true });
   assert.deepEqual(ids(r), ["oanda_us"]);
-  const ib = r.excluded.find((e) => e.id === "ibkr");
-  assert.match(ib.reasons[0], /not confirmed/);
+  assert.match(excludedFor(r, "tastyfx").reasons[0], /paper or demo account: not confirmed/);
 });
 
-test("gold ETF: Alpaca, IBKR and tastytrade can hold it", () => {
-  const r = bestFit({ instrument: "gold_etf" });
-  assert.deepEqual(ids(r).sort(), ["alpaca", "ibkr", "tastytrade"]);
-});
-
-test("API required: brokers without an API are excluded", () => {
-  const r = bestFit({ instrument: "gold_etf", api: true });
-  assert.ok(ids(r).every((id) => BROKERS.find((b) => b.id === id).api.available));
-});
-
-test("a small budget excludes Tradovate, whose API needs a $1,000 live balance", () => {
-  const r = bestFit({ instrument: "gold_futures", api: true, budget_usd: 500 });
+test("a small budget excludes Tradovate for API access, which needs a $1,000 live balance", () => {
+  const r = bestFit({ instrument: "gold_futures", residence: "us", api: true, budget_usd: 500 });
   assert.ok(!ids(r).includes("tradovate"));
-  assert.equal(r.excluded.length >= 1, true);
-});
-
-test("a $1,000 budget still excludes Tradovate for gold futures, because its gold contract is unconfirmed", () => {
-  const r = bestFit({ instrument: "gold_futures", api: true, budget_usd: 1000 });
-  assert.ok(!ids(r).includes("tradovate"));
-});
-
-test("paper trading requirement keeps only brokers with a paper or demo account", () => {
-  const r = bestFit({ instrument: "fx_spot", paper: true });
-  assert.ok(ids(r).every((id) => BROKERS.find((b) => b.id === id).paper));
 });
 
 test("matches are ranked by score, and every match explains itself", () => {
-  const r = bestFit({ instrument: "gold_etf", api: true, paper: true });
+  const r = bestFit({ instrument: "gold_etf", residence: "us", api: true, paper: true });
   for (let i = 1; i < r.matches.length; i++) assert.ok(r.matches[i - 1].score >= r.matches[i].score);
   for (const m of r.matches) {
     assert.ok(m.reasons.length > 0);
@@ -68,19 +107,25 @@ test("matches are ranked by score, and every match explains itself", () => {
   }
 });
 
-test("every response carries the information-only disclaimer", () => {
-  assert.match(bestFit({ instrument: "fx_spot" }).disclaimer, /Information only/);
+test("every response carries the information-only disclaimer with the USD note", () => {
+  const d = bestFit({ instrument: "fx_spot" }).disclaimer;
+  assert.match(d, /Information only/);
+  assert.match(d, /USD/);
   assert.match(listBrokers().disclaimer, /Information only/);
 });
 
-test("unknown instrument is refused", () => {
+test("unknown instrument, residence or deposit method is refused", () => {
   assert.throws(() => bestFit({ instrument: "crypto" }), /unknown instrument/);
+  assert.throws(() => bestFit({ instrument: "fx_spot", residence: "mars" }), /unknown residence/);
+  assert.throws(() => bestFit({ instrument: "fx_spot", deposit: "cash" }), /unknown deposit/);
 });
 
-test("parseCriteria accepts flags and budget, refuses bad input", () => {
-  const ok = parseCriteria(new URLSearchParams("instrument=gold_futures&api=1&paper=0&budget_usd=2500"));
-  assert.deepEqual(ok, { instrument: "gold_futures", api: true, paper: false, budget_usd: 2500 });
+test("parseCriteria accepts the new fields and refuses bad input", () => {
+  const ok = parseCriteria(new URLSearchParams("instrument=gold_futures&residence=us&deposit=bank&api=1&paper=0&budget_usd=2500"));
+  assert.deepEqual(ok, { instrument: "gold_futures", residence: "us", deposit: "bank", api: true, paper: false, budget_usd: 2500 });
   assert.throws(() => parseCriteria(new URLSearchParams("instrument=nope")), /instrument must be/);
+  assert.throws(() => parseCriteria(new URLSearchParams("instrument=fx_spot&residence=mars")), /residence must be/);
+  assert.throws(() => parseCriteria(new URLSearchParams("instrument=fx_spot&deposit=cash")), /deposit must be/);
   assert.throws(() => parseCriteria(new URLSearchParams("instrument=fx_spot&api=yes")), /must be 1 or 0/);
   assert.throws(() => parseCriteria(new URLSearchParams("instrument=fx_spot&budget_usd=-5")), /budget_usd/);
 });
@@ -90,14 +135,15 @@ test("GET /api/brokers lists the registry without any login", async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.brokers.length, BROKERS.length);
+  assert.ok(body.deposits.crypto);
 });
 
 test("GET /api/brokers/best-fit returns matches and rejects bad input with 400", async () => {
-  const ok = await worker.fetch(new Request("https://example.test/api/brokers/best-fit?instrument=gold_spot_us"), {});
+  const ok = await worker.fetch(new Request("https://example.test/api/brokers/best-fit?instrument=gold_spot_us&residence=us"), {});
   assert.equal(ok.status, 200);
   const body = await ok.json();
   assert.deepEqual(body.matches.map((m) => m.id), ["ibkr"]);
 
-  const bad = await worker.fetch(new Request("https://example.test/api/brokers/best-fit?instrument=nope"), {});
+  const bad = await worker.fetch(new Request("https://example.test/api/brokers/best-fit?instrument=fx_spot&residence=mars"), {});
   assert.equal(bad.status, 400);
 });
