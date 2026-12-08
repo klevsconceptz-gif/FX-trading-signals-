@@ -71,7 +71,7 @@ def test_operator_sets_wallets_and_bank_details():
     opts = buyer.get("/api/payment-options").json()
     assert opts["methods"]["crypto"] == {"available": True, "networks": ["BTC"]}
     assert opts["methods"]["wire"]["available"] is True
-    assert opts["plans"]["pro"]["price_usd"] == 79
+    assert opts["plans"]["pro"]["price_usd"] == 100
 
 
 def test_settings_validation():
@@ -103,7 +103,7 @@ def test_full_crypto_lifecycle_grants_access():
     r = buyer.post("/api/payments", json={"plan": "pro", "method": "crypto", "network": "btc"})
     assert r.status_code == 200
     inv = r.json()["payment"]
-    assert inv["invoice"].startswith("KFX-") and inv["amount_usd"] == 79.0
+    assert inv["invoice"].startswith("KFX-") and inv["amount_usd"] == 100.0
     assert inv["pay_to"] == {"network": "BTC", "address": WALLET}
     assert inv["status"] == "awaiting_payment"
 
@@ -408,20 +408,24 @@ def test_admin_reset_password_refuses_bootstrap_admin_and_non_admins(monkeypatch
 
 
 def test_starter_price_is_50_in_payment_code_and_every_page():
-    """The lowest plan costs $50. Pro and Elite keep their prices. Every place that states a price must agree."""
+    """Starter $50, Pro $100, Elite $200 (30 days each). Every place that states a price must agree."""
     from fxbot import billing
 
     assert billing.PLANS["starter"]["price_usd"] == 50
-    assert billing.PLANS["pro"]["price_usd"] == 79
-    assert billing.PLANS["elite"]["price_usd"] == 199
+    assert billing.PLANS["pro"]["price_usd"] == 100
+    assert billing.PLANS["elite"]["price_usd"] == 200
 
     root = Path(__file__).resolve().parents[1]
     worker = (root / "worker/src/billing.js").read_text(encoding="utf-8")
     assert 'starter: { name: "Starter", price_usd: 50 }' in worker
     index = (root / "static/index.html").read_text(encoding="utf-8")
-    assert "<b>$50 / $79 / $199</b>" in index
+    assert "<b>$50 / $100 / $200</b>" in index
     landing = (root / "static/landing.html").read_text(encoding="utf-8")
     assert '"name": "Starter", "price": "50"' in landing
     assert '<span class="cur">$</span>50<span class="per">/30 days</span>' in landing
+    assert '<span class="cur">$</span>100<span class="per">/30 days</span>' in landing
+    assert '<span class="cur">$</span>200<span class="per">/30 days</span>' in landing
+    assert '"name": "Pro", "price": "100"' in landing
+    assert '"name": "Elite", "price": "200"' in landing
     readme = (root / "README.md").read_text(encoding="utf-8")
-    assert "Starter $50 · Pro $79 · Elite $199" in readme
+    assert "Starter $50 · Pro $100 · Elite $200" in readme

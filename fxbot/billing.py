@@ -29,8 +29,8 @@ from .db import AccessGrant, AdminAuditEvent, Payment, Setting, User, UserSessio
 
 PLANS: dict[str, dict[str, Any]] = {
     "starter": {"name": "Starter", "price_usd": 50},
-    "pro": {"name": "Pro", "price_usd": 79},
-    "elite": {"name": "Elite", "price_usd": 199},
+    "pro": {"name": "Pro", "price_usd": 100},
+    "elite": {"name": "Elite", "price_usd": 200},
 }
 ACCESS_DAYS = 30
 METHODS = ("crypto", "wire")

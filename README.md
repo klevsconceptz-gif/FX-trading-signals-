@@ -90,7 +90,7 @@ repository has no store upload: the CI workflow only produces build artifacts.
 Access works like this — there is **no card checkout and no payment processor**:
 
 1. The buyer creates an account on the landing page (username, email, phone number, password)
-   and picks a plan: **Starter $50 · Pro $79 · Elite $199**, each for **30 days**.
+   and picks a plan: **Starter $50 · Pro $100 · Elite $200**, each for **30 days**.
 2. The buyer pays the operator **directly** by **crypto** (to a wallet address the operator
    configured, on a network they name) or by **bank wire** (to the operator's account).
 3. The buyer submits the transaction hash or wire reference. The payment waits in the
