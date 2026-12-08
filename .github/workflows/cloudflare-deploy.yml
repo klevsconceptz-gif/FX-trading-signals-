@@ -52,7 +52,14 @@ jobs:
       - name: Lint
         run: python -m ruff check fxbot tests
       - name: Python tests
-        run: python -m pytest -q
+        run: |
+          set +e
+          python -m pytest -q -rfE > pytest-out.txt 2>&1
+          rc=$?
+          tail -80 pytest-out.txt
+          grep -E "^(FAILED|ERROR) " pytest-out.txt | head -20 | sed 's/^/::error title=failed test::/'
+          grep -E "^E  " pytest-out.txt | head -40 | sed 's/^/::error title=pytest assertion::/'
+          exit $rc
       - name: Build the Pages site
         run: npm run build
 
