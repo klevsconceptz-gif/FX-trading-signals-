@@ -3,7 +3,7 @@ import { effectiveRole } from "./roles.js";
 import { hashPassword, passwordPolicyError, randomToken } from "./security.js";
 
 export const PLANS = Object.freeze({
-  starter: { name: "Starter", price_usd: 29 },
+  starter: { name: "Starter", price_usd: 50 },
   pro: { name: "Pro", price_usd: 79 },
   elite: { name: "Elite", price_usd: 199 },
 });
