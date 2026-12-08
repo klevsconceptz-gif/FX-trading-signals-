@@ -28,9 +28,9 @@ from sqlalchemy import delete, select, update
 from .db import AccessGrant, AdminAuditEvent, Payment, Setting, User, UserSession, db_session
 
 PLANS: dict[str, dict[str, Any]] = {
-    "starter": {"name": "Starter", "price_usd": 29},
-    "pro": {"name": "Pro", "price_usd": 79},
-    "elite": {"name": "Elite", "price_usd": 199},
+    "starter": {"name": "Starter", "price_usd": 50},
+    "pro": {"name": "Pro", "price_usd": 100},
+    "elite": {"name": "Elite", "price_usd": 200},
 }
 ACCESS_DAYS = 30
 METHODS = ("crypto", "wire")

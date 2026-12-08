@@ -851,3 +851,49 @@ setInterval(() => { if ($("#paywall").hidden) loadScan(true); }, 5 * 60 * 1000);
 window.addEventListener("online", () => {
   if (scanFailed && !scanInProgress && $("#paywall").hidden) loadScan(true);
 });
+
+/* ---------------- find your broker (public broker information, no account needed) ---------------- */
+
+async function runBrokerFinder(event) {
+  if (event) event.preventDefault();
+  const out = $("#broker-results");
+  const instrument = $("#bf-instrument").value;
+  const params = new URLSearchParams({
+    instrument,
+    residence: $("#bf-residence").value,
+    deposit: $("#bf-deposit").value,
+    api: $("#bf-api").checked ? "1" : "0",
+    paper: $("#bf-paper").checked ? "1" : "0",
+  });
+  const budget = $("#bf-budget").value;
+  if (budget !== "") params.set("budget_usd", budget);
+  out.innerHTML = `<p class="hint">Finding brokers…</p>`;
+  try {
+    const res = await window.KLEVS.request(`/api/brokers/best-fit?${params}`, { headers: { Accept: "application/json" } }, { timeoutMs: 20000 });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || `server returned ${res.status}`);
+    out.innerHTML = renderBrokerMatches(body);
+  } catch (err) {
+    out.innerHTML = `<p class="warn">Could not load broker matches: ${esc(err.message || err)}</p>`;
+  }
+}
+
+function renderBrokerMatches(r) {
+  const list = (items) => items.map((t) => `<li>${esc(t)}</li>`).join("");
+  const cards = r.matches.length
+    ? r.matches.map((m, i) => `
+      <div class="broker-match${i === 0 ? " best" : ""}">
+        <h3>${i === 0 ? "Best fit: " : ""}${esc(m.name)}</h3>
+        <ul class="broker-why">${list(m.reasons)}</ul>
+        ${m.caveats.length ? `<details><summary>Things to check</summary><ul>${list(m.caveats)}</ul></details>` : ""}
+        <p class="hint">Sources: ${m.sources.map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n + 1}</a>`).join(" ")}</p>
+      </div>`).join("")
+    : `<p class="warn">No broker in our list fits all of these choices. Try changing one, such as the funding method or the API requirement.</p>`;
+  const excluded = r.excluded.length
+    ? `<details><summary>Not a fit (${r.excluded.length})</summary><ul>${r.excluded.map((e) => `<li><b>${esc(e.name)}</b>: ${esc(e.reasons.join("; "))}</li>`).join("")}</ul></details>`
+    : "";
+  const notes = (r.notes || []).map((n) => `<p class="hint">${esc(n)}</p>`).join("");
+  return `${notes}${cards}${excluded}<p class="disclaimer">${esc(r.disclaimer)}</p>`;
+}
+
+$("#broker-form").addEventListener("submit", runBrokerFinder);

@@ -1,6 +1,7 @@
 """Payments: invoices, reference submission, operator confirmation, paid access."""
 
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -70,7 +71,7 @@ def test_operator_sets_wallets_and_bank_details():
     opts = buyer.get("/api/payment-options").json()
     assert opts["methods"]["crypto"] == {"available": True, "networks": ["BTC"]}
     assert opts["methods"]["wire"]["available"] is True
-    assert opts["plans"]["pro"]["price_usd"] == 79
+    assert opts["plans"]["pro"]["price_usd"] == 100
 
 
 def test_settings_validation():
@@ -102,7 +103,7 @@ def test_full_crypto_lifecycle_grants_access():
     r = buyer.post("/api/payments", json={"plan": "pro", "method": "crypto", "network": "btc"})
     assert r.status_code == 200
     inv = r.json()["payment"]
-    assert inv["invoice"].startswith("KFX-") and inv["amount_usd"] == 79.0
+    assert inv["invoice"].startswith("KFX-") and inv["amount_usd"] == 100.0
     assert inv["pay_to"] == {"network": "BTC", "address": WALLET}
     assert inv["status"] == "awaiting_payment"
 
@@ -171,7 +172,7 @@ def test_wire_lifecycle_and_reference_must_be_submitted():
     _, buyer = _user()
     inv = buyer.post("/api/payments", json={"plan": "starter", "method": "wire"}).json()["payment"]
     assert inv["pay_to"]["account_number"] == "0123456789"
-    assert inv["amount_usd"] == 29.0
+    assert inv["amount_usd"] == 50.0
     assert admin.post(f"/api/admin/payments/{inv['id']}/confirm", json={}).status_code == 409   # not submitted
     assert buyer.post(f"/api/payments/{inv['id']}/reference", json={"reference": "ab"}).status_code == 422
     assert buyer.post(f"/api/payments/{inv['id']}/reference",
@@ -404,3 +405,27 @@ def test_admin_reset_password_refuses_bootstrap_admin_and_non_admins(monkeypatch
     r = buyer.post(f"/api/admin/users/{admin_user.id}/reset-password",
                    json={"new_password": NEW_PW, "note": "buyer tries to reset"})
     assert r.status_code == 403
+
+
+def test_starter_price_is_50_in_payment_code_and_every_page():
+    """Starter $50, Pro $100, Elite $200 (30 days each). Every place that states a price must agree."""
+    from fxbot import billing
+
+    assert billing.PLANS["starter"]["price_usd"] == 50
+    assert billing.PLANS["pro"]["price_usd"] == 100
+    assert billing.PLANS["elite"]["price_usd"] == 200
+
+    root = Path(__file__).resolve().parents[1]
+    worker = (root / "worker/src/billing.js").read_text(encoding="utf-8")
+    assert 'starter: { name: "Starter", price_usd: 50 }' in worker
+    index = (root / "static/index.html").read_text(encoding="utf-8")
+    assert "<b>$50 / $100 / $200</b>" in index
+    landing = (root / "static/landing.html").read_text(encoding="utf-8")
+    assert '"name": "Starter", "price": "50"' in landing
+    assert '<span class="cur">$</span>50<span class="per">/30 days</span>' in landing
+    assert '<span class="cur">$</span>100<span class="per">/30 days</span>' in landing
+    assert '<span class="cur">$</span>200<span class="per">/30 days</span>' in landing
+    assert '"name": "Pro", "price": "100"' in landing
+    assert '"name": "Elite", "price": "200"' in landing
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert "Starter $50 · Pro $100 · Elite $200" in readme

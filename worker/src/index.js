@@ -56,6 +56,7 @@ import { adminOverview } from "./overview.js";
 import { postSignalUpdates, telegramRequestAuthorized, telegramConfigured } from "./telegram.js";
 import { backtestResponse, listBacktests } from "./backtest.js";
 import { getTradeSettings, updateTradeSettings } from "./tradeSettings.js";
+import { bestFit, listBrokers, parseCriteria } from "./brokers.js";
 
 const APP_NAME = "klevs FX trading App";
 const VERSION = "1.0.0";
@@ -278,6 +279,19 @@ async function handleApi(request, env) {
     return jsonResponse(await updateTradeSettings(env, user, await parseJson(request)));
   }
 
+  // Public broker information: no account, no orders, no money. See worker/src/brokers.js.
+  if (path === "/api/brokers" && method === "GET") {
+    return jsonResponse(listBrokers());
+  }
+  if (path === "/api/brokers/best-fit" && method === "GET") {
+    let criteria;
+    try {
+      criteria = parseCriteria(url.searchParams);
+    } catch (err) {
+      throw new ApiError(400, err.message);
+    }
+    return jsonResponse(bestFit(criteria));
+  }
   if (path === "/api/universe" && method === "GET") {
     await requirePaidAccess(env, request);
     return jsonResponse(UNIVERSE);
