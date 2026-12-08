@@ -8,7 +8,7 @@ import pytest
 
 from fxbot import publish
 from fxbot.config import AppConfig
-from fxbot.data import ProviderError, SyntheticMarket, YFinanceProvider
+from fxbot.data import GoldFuturesSpotProvider, ProviderError, SyntheticMarket, YFinanceProvider
 from fxbot.engine import MarketEngine
 from fxbot.publish import PublishError, build_sql, collect
 from fxbot.universe import UNIVERSE
@@ -30,6 +30,13 @@ def _engine(monkeypatch, fail_metals: bool) -> MarketEngine:
         return _frame(ins)
 
     monkeypatch.setattr(YFinanceProvider, "fetch", fetch)
+    if fail_metals:
+        # The gold fallback (GC=F + gold-api.com) is the next provider for XAUUSD. It must fail too,
+        # or the test depends on whether the machine can reach those hosts (it can on CI, not here).
+        def gold_fallback_down(self, ins, cfg):
+            raise ProviderError("gold_futures_spot: unavailable in this test")
+
+        monkeypatch.setattr(GoldFuturesSpotProvider, "fetch", gold_fallback_down)
     engine = MarketEngine(AppConfig(), prefer_live=True)
     engine.forecaster.run = lambda _history: {}   # keep the test fast; the engine is otherwise real
     return engine
