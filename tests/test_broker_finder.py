@@ -72,3 +72,12 @@ def test_unconfirmed_broker_facts_are_labelled_not_confirmed_and_never_yes():
     assert '"not confirmed"' in block
     assert "crypto deposit not confirmed" in block
     assert "esc(b.name)" in block and "esc(b.legal_entity)" in block
+
+
+def test_panel_says_funding_and_withdrawals_happen_at_the_broker():
+    html = _read("static/index.html")
+    about = html[html.index('id="tab-about"'):]
+    assert "Funding and withdrawals" in about
+    assert "does not receive, hold or send trading money" in about
+    readme = _read("README.md")
+    assert "does not hold, receive or send trading money" in readme

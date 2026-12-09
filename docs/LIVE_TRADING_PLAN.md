@@ -16,6 +16,12 @@ Earlier instructions said manual trading only, with no broker and no order place
 covers the reversed request. The owner chose "full live trading with funding and withdrawals" on
 2026-11-29. The choice does not remove the blockers in section 4.
 
+**Later clarification (owner):** the app does not hold money. Users fund their broker accounts, and
+withdraw from them, directly with the broker, through the payment methods that broker accepts. The app
+never receives, holds or sends trading money, so the "funding" and "withdrawals" items above mean
+links to the broker's own pages, not app-run payment flows. The app's own subscription payments
+(`/api/payments`) are separate and are not trading funds.
+
 ## 2. What the app is today
 
 - Analysis only. `README.md` states the app never sends orders.
