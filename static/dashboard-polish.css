@@ -408,3 +408,13 @@ footer { padding: 22px 18px; color: #8499a9; font-size: 10.5px; border-color: rg
 .broker-match h3 { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
 .broker-why { margin: 0; padding-left: 18px; color: #bdcbd4; font-size: 13px; }
 .broker-match details { margin-top: 6px; font-size: 12px; color: #9fb0bd; }
+.broker-list-title { margin: 22px 0 4px; font-size: 15px; color: var(--accent); }
+.broker-list { margin-top: 10px; display: grid; gap: 10px; }
+.broker-card { border: 1px solid rgba(137, 164, 184, 0.18); border-radius: 12px; padding: 12px 14px; background: rgba(7, 14, 23, 0.28); }
+.broker-card h3 { margin: 0 0 4px; font-size: 14px; color: var(--accent); }
+.broker-card .facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.broker-card .fact { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(137, 164, 184, 0.25); color: #bdcbd4; }
+.broker-card .fact-yes { border-color: #3fb27f; color: #9be9c1; }
+.broker-card .fact-no { border-color: #c2566b; color: #f0a3b0; }
+.broker-card .fact-unk { border-style: dashed; color: #9fb0bd; }
+.broker-card ul.broker-why { margin-top: 6px; }
