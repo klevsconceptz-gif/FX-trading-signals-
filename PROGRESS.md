@@ -43,7 +43,7 @@ reference only.
 
 ### 4. klevs FX trading App (dashboard + API)
 - **Landing page** (`/`): hero, features, how-it-works, instruction showcase,
-  30-day plan cards (Starter $29 · Pro $79 · Elite $199), FAQ. Plan buttons open the
+  30-day plan cards (at build time Starter $29 · Pro $79 · Elite $199; the current prices are $50 · $100 · $200), FAQ. Plan buttons open the
   shared account + payment modal (see round 11)
 - **Auth** (`fxbot/auth.py` + `static/auth.{js,css}`): credentials limited to
   username, email, phone number, password (any of the first 3 identifies login);

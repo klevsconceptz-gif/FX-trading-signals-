@@ -277,11 +277,21 @@ export async function confirmPayment(env, paymentId, operator, note = "") {
   const timestamp = nowSeconds();
   const decisionNote = String(note || "").trim().slice(0, 300) || null;
   const grantKey = `payment:${paymentId}`;
+  // Check before writing anything, so a refused confirm leaves no audit row behind.
+  const current = await paymentById(env, paymentId);
+  if (!current) throw new ApiError(404, "payment not found");
+  if (current.status !== "submitted" && current.status !== "awaiting_payment") {
+    throw new ApiError(409, `only open invoices can be confirmed (this one is ${String(current.status).replaceAll("_", " ")})`);
+  }
+  // With no submitted reference, the operator must say what payment was checked.
+  if (current.status === "awaiting_payment" && (decisionNote || "").length < 3) {
+    throw new ApiError(422, "this invoice has no submitted reference: give a note of at least 3 characters saying what payment you checked");
+  }
   const updated = await db.batch([
     db.prepare(`
       UPDATE payments
          SET status = 'confirmed', decided_at = ?, decided_by = ?, decision_note = ?
-       WHERE id = ? AND status = 'submitted'
+       WHERE id = ? AND status IN ('awaiting_payment', 'submitted')
     `).bind(timestamp, operator, decisionNote, paymentId),
     db.prepare(`
       INSERT OR IGNORE INTO access_grants
@@ -302,7 +312,10 @@ export async function confirmPayment(env, paymentId, operator, note = "") {
         (event_key, occurred_at, actor_username, action, target_user_id, target_username,
          payment_id, grant_id, reference, summary, note)
       SELECT 'payment_confirmed:' || p.id, ?, ?, 'payment_confirmed', u.id, u.username,
-             p.id, g.id, p.invoice, 'Confirmed payment; granted ${ACCESS_DAYS} days of ' || p.plan || ' access', p.decision_note
+             p.id, g.id, p.invoice,
+             'Confirmed payment; granted ${ACCESS_DAYS} days of ' || p.plan || ' access'
+               || CASE WHEN p.reference IS NULL THEN ' (no reference was submitted)' ELSE '' END,
+             p.decision_note
         FROM payments p
         JOIN users u ON u.id = p.user_id
         JOIN access_grants g ON g.payment_id = p.id
@@ -312,7 +325,7 @@ export async function confirmPayment(env, paymentId, operator, note = "") {
   if (!updated[0]?.meta?.changes) {
     const existing = await paymentById(env, paymentId);
     if (!existing) throw new ApiError(404, "payment not found");
-    throw new ApiError(409, `only submitted payments can be confirmed (this one is ${String(existing.status).replaceAll("_", " ")})`);
+    throw new ApiError(409, `only open invoices can be confirmed (this one is ${String(existing.status).replaceAll("_", " ")})`);
   }
   const payment = await paymentById(env, paymentId);
   return { ok: true, payment: paymentView(payment) };

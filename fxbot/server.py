@@ -387,6 +387,8 @@ def admin_confirm(payment_id: int, req: Optional[DecisionRequest] = None,
         payment = billing.confirm_payment(payment_id, admin.username, req.note if req else "")
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except billing.NoteRequired as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"ok": True, "payment": payment}

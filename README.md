@@ -98,6 +98,9 @@ Access works like this — there is **no card checkout and no payment processor*
 4. The **operator verifies the payment** in `/admin` (wallet or bank statement) and clicks
    *Confirm & grant*. Only then is 30 days of access written to the database. Confirmation is
    an atomic one-time transition, so duplicate/concurrent clicks cannot create duplicate grants.
+   If the buyer has not submitted a reference yet, the operator can still confirm the invoice after
+   checking the payment, but must write a note of at least 3 characters saying what was checked. That
+   note and the fact that no reference was submitted go to the audit trail.
    A rejection carries a reason that the buyer sees, and the buyer can try again.
 5. Each further confirmed payment adds 30 days, stacked onto any active access. Nothing
    renews automatically.

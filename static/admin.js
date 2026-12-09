@@ -145,9 +145,9 @@ function renderPayments(rows) {
     const decided = p.decision_note ? `<div class="note">Note: ${esc(p.decision_note)}</div>` : "";
     const decision = open ? `
       <div class="row">
-        <input data-note-for="${p.id}" placeholder="reason (required to reject or cancel)" maxlength="300" style="min-width:180px" />
-        ${p.status === "submitted" ? `<button class="ok" data-act="confirm" data-id="${p.id}">Confirm &amp; grant</button>
-        <button class="bad" data-act="reject" data-id="${p.id}">Reject</button>` : ""}
+        <input data-note-for="${p.id}" placeholder="${p.status === "submitted" ? "reason (required to reject or cancel)" : "what you checked (required to confirm, reject or cancel)"}" maxlength="300" style="min-width:180px" />
+        <button class="ok" data-act="confirm" data-status="${esc(p.status)}" data-id="${p.id}">Confirm &amp; grant</button>
+        ${p.status === "submitted" ? `<button class="bad" data-act="reject" data-id="${p.id}">Reject</button>` : ""}
         <button class="bad" data-act="cancel" data-id="${p.id}">Cancel invoice</button>
       </div>` : `<span class="note">${esc(p.decided_by ? `by ${p.decided_by} · ${fmtDate(p.decided_at)}` : "—")}</span>${decided}`;
     return `<tr>
@@ -165,6 +165,7 @@ function renderPayments(rows) {
 
 const PAYMENT_PROMPTS = {
   confirm: "Confirm this payment and grant 30 days of access? Only do this after checking the wallet or bank statement.",
+  confirmUnreferenced: "Confirm this invoice without a submitted reference and grant 30 days of access? Only do this after you have checked the payment itself. Your note is kept in the audit trail.",
   reject: "Reject this payment? The buyer will see the reason and can try again.",
   cancel: "Cancel this open invoice? Nothing is granted and the invoice cannot be paid after this.",
   delete: "Permanently delete this payment? If it granted access, that access is removed too. Nothing is kept in the audit log.",
@@ -183,11 +184,14 @@ $("#tab-payments").addEventListener("click", async (e) => {
     return;
   }
   const note = document.querySelector(`[data-note-for="${id}"]`).value.trim();
-  if ((act === "reject" || act === "cancel") && note.length < 3) {
-    setErr("A reason of at least 3 characters is required. It is kept in the audit trail.");
+  const unreferenced = act === "confirm" && btn.dataset.status === "awaiting_payment";
+  if ((act === "reject" || act === "cancel" || unreferenced) && note.length < 3) {
+    setErr(unreferenced
+      ? "This invoice has no submitted reference. Say what payment you checked (at least 3 characters). It is kept in the audit trail."
+      : "A reason of at least 3 characters is required. It is kept in the audit trail.");
     return;
   }
-  if (!window.confirm(PAYMENT_PROMPTS[act])) return;
+  if (!window.confirm(unreferenced ? PAYMENT_PROMPTS.confirmUnreferenced : PAYMENT_PROMPTS[act])) return;
   btn.disabled = true;
   const result = await write(() => api("POST", `/api/admin/payments/${id}/${act}`, { note }));
   if (result === null) btn.disabled = false;
