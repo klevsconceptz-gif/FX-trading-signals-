@@ -56,6 +56,7 @@ import { adminOverview } from "./overview.js";
 import { postSignalUpdates, telegramRequestAuthorized, telegramConfigured } from "./telegram.js";
 import { backtestResponse, listBacktests } from "./backtest.js";
 import { getTradeSettings, updateTradeSettings } from "./tradeSettings.js";
+import { getBrokerChoice, updateBrokerChoice } from "./brokerChoice.js";
 import { bestFit, listBrokers, parseCriteria } from "./brokers.js";
 
 const APP_NAME = "klevs FX trading App";
@@ -277,6 +278,15 @@ async function handleApi(request, env) {
   if (path === "/api/me/trade-settings" && method === "PUT") {
     const user = await authenticated(env, request);
     return jsonResponse(await updateTradeSettings(env, user, await parseJson(request)));
+  }
+
+  if (path === "/api/me/broker" && method === "GET") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await getBrokerChoice(env, user));
+  }
+  if (path === "/api/me/broker" && method === "PUT") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await updateBrokerChoice(env, user, await parseJson(request)));
   }
 
   // Public broker information: no account, no orders, no money. See worker/src/brokers.js.

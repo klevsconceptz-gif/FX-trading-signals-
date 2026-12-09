@@ -81,3 +81,15 @@ def test_panel_says_funding_and_withdrawals_happen_at_the_broker():
     assert "does not receive, hold or send trading money" in about
     readme = _read("README.md")
     assert "does not hold, receive or send trading money" in readme
+
+
+def test_broker_picker_is_wired_and_reports_auto_trade_unavailable():
+    html = _read("static/index.html")
+    assert 'id="broker-select"' in html and 'id="broker-save"' in html
+    js = _read("static/app.js")
+    assert '"/api/me/broker"' in js
+    assert "Automatic trading is not available" not in js  # the reason comes from the server
+    migration = _read("worker/migrations/0009_user_broker_settings.sql")
+    assert "CREATE TABLE IF NOT EXISTS user_broker_settings" in migration
+    route = _read("worker/src/index.js")
+    assert '"/api/me/broker"' in route

@@ -129,6 +129,7 @@ async function loadScan(refresh = false) {
     scanFailed = false;
     renderScan();
     if (!TRADE.loaded) loadTradeSettings();
+    if (!BROKER.loaded) loadBrokerChoice();
   } catch (e) {
     if (e.network) {
       // Keep the last loaded signals on screen and say why they may be out of date.
@@ -761,6 +762,7 @@ $("#btn-admin").addEventListener("click", () => {
 
 $("#btn-logout").addEventListener("click", () => {
   TRADE = { lotSize: null, loaded: false };   // the next account must not inherit this lot size
+  BROKER = { id: null, name: null, reason: null, loaded: false };
   window.Auth.logout();
 });
 $("#pw-pay").addEventListener("click", () => window.Auth.open("plan"));
@@ -829,6 +831,78 @@ async function saveLotSize(value) {
   paintLotControl();
   if (SCAN) renderInstructions(SCAN.instructions || []);
 }
+
+/* ---------------- broker: the user's chosen broker, for the signals ---------------- */
+
+// A preference only. This app sends no orders to any broker. Automatic trading is not built, and
+// the server reports it as unavailable with the reason.
+let BROKER = { id: null, name: null, reason: null, loaded: false };
+
+function paintBrokerControl() {
+  $("#broker-select").value = BROKER.id || "";
+  $("#broker-status").textContent = BROKER.id
+    ? `Your broker: ${BROKER.name}. ${BROKER.reason}`
+    : "No broker chosen. Signals are shown only.";
+}
+
+function applyBrokerChoice(body) {
+  BROKER = {
+    id: body.broker_id,
+    name: body.broker_name,
+    reason: body.auto_trade && body.auto_trade.reason,
+    loaded: true,
+  };
+  paintBrokerControl();
+}
+
+async function loadBrokerChoice() {
+  let res;
+  try {
+    res = await apiFetch("/api/me/broker");
+  } catch (e) {
+    return;                                // offline: try again on the next scan
+  }
+  if (!res.ok) return;
+  applyBrokerChoice(await res.json());
+}
+
+async function saveBroker(value) {
+  const res = await apiFetch("/api/me/broker", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ broker_id: value }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    $("#broker-status").textContent = body.detail || "Could not save your broker.";
+    return;
+  }
+  applyBrokerChoice(await res.json());
+}
+
+async function populateBrokerOptions() {
+  try {
+    const res = await window.KLEVS.request("/api/brokers", { headers: { Accept: "application/json" } }, { timeoutMs: 20000 });
+    if (!res.ok) return;
+    const body = await res.json();
+    const select = $("#broker-select");
+    for (const b of body.brokers || []) {
+      const opt = document.createElement("option");
+      opt.value = b.id;
+      opt.textContent = b.name;
+      select.appendChild(opt);
+    }
+    paintBrokerControl();
+  } catch (e) {
+    // the list stays at "No broker chosen"; the broker list below still shows every broker
+  }
+}
+
+$("#broker-save").addEventListener("click", () => {
+  const value = $("#broker-select").value;
+  saveBroker(value === "" ? null : value);
+});
+populateBrokerOptions();
 
 /* ---------------- boot ---------------- */
 
