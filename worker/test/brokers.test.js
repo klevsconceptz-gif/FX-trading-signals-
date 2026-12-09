@@ -174,6 +174,7 @@ test("GET /api/brokers lists the registry without any login", async () => {
   const body = await res.json();
   assert.equal(body.brokers.length, BROKERS.length);
   assert.ok(body.deposits.crypto);
+  assert.equal(res.headers.get("cache-control"), "public, max-age=600");
 });
 
 test("GET /api/brokers/best-fit returns matches and rejects bad input with 400", async () => {
@@ -182,6 +183,9 @@ test("GET /api/brokers/best-fit returns matches and rejects bad input with 400",
   const body = await ok.json();
   assert.deepEqual(body.matches.map((m) => m.id), ["ibkr"]);
 
+  assert.equal(ok.headers.get("cache-control"), "public, max-age=300");
+
   const bad = await worker.fetch(new Request("https://example.test/api/brokers/best-fit?instrument=fx_spot&residence=mars"), {});
   assert.equal(bad.status, 400);
+  assert.equal(bad.headers.get("cache-control"), "no-store");
 });

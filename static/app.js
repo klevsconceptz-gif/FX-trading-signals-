@@ -129,6 +129,7 @@ async function loadScan(refresh = false) {
     scanFailed = false;
     renderScan();
     if (!TRADE.loaded) loadTradeSettings();
+    if (!BROKER.loaded) loadBrokerChoice();
   } catch (e) {
     if (e.network) {
       // Keep the last loaded signals on screen and say why they may be out of date.
@@ -761,6 +762,7 @@ $("#btn-admin").addEventListener("click", () => {
 
 $("#btn-logout").addEventListener("click", () => {
   TRADE = { lotSize: null, loaded: false };   // the next account must not inherit this lot size
+  BROKER = { id: null, name: null, reason: null, loaded: false };
   window.Auth.logout();
 });
 $("#pw-pay").addEventListener("click", () => window.Auth.open("plan"));
@@ -830,6 +832,78 @@ async function saveLotSize(value) {
   if (SCAN) renderInstructions(SCAN.instructions || []);
 }
 
+/* ---------------- broker: the user's chosen broker, for the signals ---------------- */
+
+// A preference only. This app sends no orders to any broker. Automatic trading is not built, and
+// the server reports it as unavailable with the reason.
+let BROKER = { id: null, name: null, reason: null, loaded: false };
+
+function paintBrokerControl() {
+  $("#broker-select").value = BROKER.id || "";
+  $("#broker-status").textContent = BROKER.id
+    ? `Your broker: ${BROKER.name}. ${BROKER.reason}`
+    : "No broker chosen. Signals are shown only.";
+}
+
+function applyBrokerChoice(body) {
+  BROKER = {
+    id: body.broker_id,
+    name: body.broker_name,
+    reason: body.auto_trade && body.auto_trade.reason,
+    loaded: true,
+  };
+  paintBrokerControl();
+}
+
+async function loadBrokerChoice() {
+  let res;
+  try {
+    res = await apiFetch("/api/me/broker");
+  } catch (e) {
+    return;                                // offline: try again on the next scan
+  }
+  if (!res.ok) return;
+  applyBrokerChoice(await res.json());
+}
+
+async function saveBroker(value) {
+  const res = await apiFetch("/api/me/broker", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ broker_id: value }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    $("#broker-status").textContent = body.detail || "Could not save your broker.";
+    return;
+  }
+  applyBrokerChoice(await res.json());
+}
+
+async function populateBrokerOptions() {
+  try {
+    const res = await window.KLEVS.request("/api/brokers", { headers: { Accept: "application/json" } }, { timeoutMs: 20000 });
+    if (!res.ok) return;
+    const body = await res.json();
+    const select = $("#broker-select");
+    for (const b of body.brokers || []) {
+      const opt = document.createElement("option");
+      opt.value = b.id;
+      opt.textContent = b.name;
+      select.appendChild(opt);
+    }
+    paintBrokerControl();
+  } catch (e) {
+    // the list stays at "No broker chosen"; the broker list below still shows every broker
+  }
+}
+
+$("#broker-save").addEventListener("click", () => {
+  const value = $("#broker-select").value;
+  saveBroker(value === "" ? null : value);
+});
+populateBrokerOptions();
+
 /* ---------------- boot ---------------- */
 
 $("#btn-refresh").addEventListener("click", () => loadScan(true));
@@ -883,6 +957,7 @@ function renderBrokerMatches(r) {
   const cards = r.matches.length
     ? r.matches.map((m, i) => `
       <div class="broker-match${i === 0 ? " best" : ""}">
+        ${brokerLogo(m.id, m.name)}
         <h3>${i === 0 ? "Best fit: " : ""}${esc(m.name)}</h3>
         <ul class="broker-why">${list(m.reasons)}</ul>
         ${m.caveats.length ? `<details><summary>Things to check</summary><ul>${list(m.caveats)}</ul></details>` : ""}
@@ -897,3 +972,91 @@ function renderBrokerMatches(r) {
 }
 
 $("#broker-form").addEventListener("submit", runBrokerFinder);
+
+/* Broker logos, one file per broker id under static/brokers/. A broker without a file shows no logo. */
+const BROKER_LOGOS = {
+  ibkr: "ibkr.png",
+  oanda_us: "oanda_us.png",
+  tastyfx: "tastyfx.png",
+  tradovate: "tradovate.png",
+  tastytrade: "tastytrade.png",
+  alpaca: "alpaca.png",
+  saxo: "saxo.png",
+  ig: "ig.png",
+  pepperstone: "pepperstone.png",
+  fp_markets: "fp_markets.png",
+};
+function brokerLogo(id, name) {
+  const file = BROKER_LOGOS[id];
+  if (!file) return "";
+  return `<img class="broker-logo" src="/static/brokers/${file}" alt="${esc(name)} logo" loading="lazy" decoding="async" />`;
+}
+
+/* The full list: one card per broker, every fact shown. Unconfirmed facts read "not confirmed". */
+const brokerFact = (v) => (v === true ? "Yes" : v === false ? "No" : "not confirmed");
+const brokerFactClass = (v) => (v === true ? "fact-yes" : v === false ? "fact-no" : "fact-unk");
+function brokerChip(text, v) {
+  return `<span class="fact ${brokerFactClass(v)}">${esc(text)}</span>`;
+}
+
+function renderBrokerList(r) {
+  const cards = r.brokers.map((b) => {
+    const instruments = Object.entries(b.instruments)
+      .map(([k, v]) => brokerChip(`${r.instruments[k] || k}: ${brokerFact(v)}`, v)).join("");
+    const deposits = Object.entries(b.deposits)
+      .map(([k, v]) => {
+        const short = { crypto: "crypto", card: "Card", bank: "Bank transfer" }[k] || k;
+        // Crypto must read exactly "crypto deposit not confirmed" when no source confirms it.
+        const text = v === null ? `${short} deposit not confirmed` : `${short} deposit: ${brokerFact(v)}`;
+        return brokerChip(text, v);
+      }).join("");
+    const apiMin = b.api_min_balance_usd === null || b.api_min_balance_usd === undefined
+      ? "API minimum not confirmed" : `API minimum $${Number(b.api_min_balance_usd).toLocaleString("en-US")}`;
+    const shortNames = { crypto: "Crypto deposit", card: "Card deposit", bank: "Bank deposit" };
+    const notes = Object.entries(b.deposit_notes || {})
+      .map(([k, t]) => `<li><b>${esc(shortNames[k] || k)}:</b> ${esc(t)}</li>`).join("");
+    const sources = (b.sources || [])
+      .map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n + 1}</a>`).join(" ");
+    return `
+      <div class="broker-card">
+        <div class="broker-head">${brokerLogo(b.id, b.name)}<div>
+          <h3>${esc(b.name)}</h3>
+          <p class="hint">${esc(b.legal_entity)} · ${esc(b.regulator)}</p>
+        </div></div>
+        <p class="facts">
+          ${brokerChip(`US residents: ${brokerFact(b.serves.us)}`, b.serves.us)}
+          ${brokerChip(`Outside the US: ${brokerFact(b.serves.non_us)}`, b.serves.non_us)}
+        </p>
+        <p class="facts">${instruments}</p>
+        <p class="facts">
+          ${brokerChip(`API: ${brokerFact(b.api.available)}${b.api.type ? ` (${b.api.type})` : ""}`, b.api.available)}
+          ${brokerChip(`Paper or demo: ${brokerFact(b.paper)}`, b.paper)}
+          ${brokerChip(apiMin, b.api_min_balance_usd === null || b.api_min_balance_usd === undefined ? null : true)}
+        </p>
+        <p class="facts">${deposits}</p>
+        <ul class="broker-why">
+          ${notes}
+          ${b.funds_protection ? `<li><b>Funds protection:</b> ${esc(b.funds_protection)}</li>` : ""}
+          ${b.metals_note ? `<li><b>Metals:</b> ${esc(b.metals_note)}</li>` : ""}
+        </ul>
+        <p class="hint">Sources: ${sources || "none listed"}</p>
+      </div>`;
+  }).join("");
+  const checked = r.checked
+    ? `Facts checked on ${esc(r.checked)}.`
+    : "Facts check date not recorded: check each broker's current terms before you open an account.";
+  return `<p class="hint">${checked}</p>${cards}<p class="disclaimer">${esc(r.disclaimer)}</p>`;
+}
+
+async function loadBrokerList() {
+  const out = $("#broker-list");
+  try {
+    const res = await window.KLEVS.request("/api/brokers", { headers: { Accept: "application/json" } }, { timeoutMs: 20000 });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || `server returned ${res.status}`);
+    out.innerHTML = renderBrokerList(body);
+  } catch (err) {
+    out.innerHTML = `<p class="warn">Could not load the broker list: ${esc(err.message || err)}</p>`;
+  }
+}
+loadBrokerList();

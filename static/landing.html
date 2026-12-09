@@ -47,6 +47,68 @@
         { "@type": "Offer", "name": "Pro", "price": "100", "priceCurrency": "USD", "description": "30-day access" },
         { "@type": "Offer", "name": "Elite", "price": "200", "priceCurrency": "USD", "description": "30-day access" }
       ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://fx-trading-signals.pages.dev/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What markets does the app cover?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "All 7 major pairs (EUR/USD, GBP/USD, USD/JPY, USD/CHF, AUD/USD, NZD/USD, USD/CAD), 15 minor crosses, 8 exotics (USD/ZAR, USD/MXN, USD/SEK, USD/NOK, USD/SGD and more), plus gold (XAU/USD) and silver (XAG/USD) — 32 instruments in total."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How are the buy/sell instructions generated?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Six weighted factors — trend, momentum, mean-reversion, breakout, ML probability and cross-sectional currency strength — are combined by market regime into a composite score. Beyond threshold, the system issues a full trade plan: entry, take-profit ladder, stop-loss, time-stop and flip-exits, with ATR-based position sizing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How accurate are the predictions?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Direction models report honest walk-forward out-of-sample accuracy (typically 48–56% — the reality of FX forecasting). The edge comes from combining the model with structure, regime and risk: every plan carries a minimum 1.5 risk-reward, so you don't need to be right all the time."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is this financial advice?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. klevs FX trading App is an analysis and education tool. Everything it produces is a decision-support instruction, not personalized investment advice. Trading FX involves substantial risk of loss — never trade money you cannot afford to lose."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there recurring billing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Each payment buys 30 days of access and nothing renews automatically. You pay again when you want to extend."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I access the bot after paying?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Create your account, choose a plan and send the payment to the wallet or bank account shown on your invoice. Submit the transaction hash or wire reference, and the operator verifies it. Once verified, log in and open the web app at /app — the live instruction feed, charts, backtest lab and risk dashboard work on desktop and mobile browsers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you place trades for me?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The app tells you when to buy, what outcome to expect, and when to sell — execution stays with you. This keeps you in control and your capital in your own account."
+          }
+        }
+      ]
     }
   ]
 }
@@ -63,7 +125,7 @@
 <!-- ===== NAV ===== -->
 <nav class="nav">
   <div class="nav-inner">
-    <a class="brand" href="#">
+    <a class="brand" href="/">
       <div class="logo">KFX</div>
       <span>klevs FX trading App</span>
     </a>

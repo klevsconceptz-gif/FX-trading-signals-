@@ -9,6 +9,11 @@ and an event-driven backtester.
 > ⚠ **Educational software.** Nothing here is financial advice. This platform is
 > analysis/simulation only — it never sends orders. Trading FX
 > involves substantial risk of loss.
+>
+> 💰 **Money.** This app does not hold, receive or send trading money. Users fund their
+> broker account and withdraw from it directly with that broker, through the broker's approved
+> funding channels. The only payments the app takes are its own subscription fees (see
+> "Landing page, payments & paid access").
 
 ---
 

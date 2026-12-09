@@ -56,6 +56,7 @@ import { adminOverview } from "./overview.js";
 import { postSignalUpdates, telegramRequestAuthorized, telegramConfigured } from "./telegram.js";
 import { backtestResponse, listBacktests } from "./backtest.js";
 import { getTradeSettings, updateTradeSettings } from "./tradeSettings.js";
+import { getBrokerChoice, updateBrokerChoice } from "./brokerChoice.js";
 import { bestFit, listBrokers, parseCriteria } from "./brokers.js";
 
 const APP_NAME = "klevs FX trading App";
@@ -279,9 +280,19 @@ async function handleApi(request, env) {
     return jsonResponse(await updateTradeSettings(env, user, await parseJson(request)));
   }
 
+  if (path === "/api/me/broker" && method === "GET") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await getBrokerChoice(env, user));
+  }
+  if (path === "/api/me/broker" && method === "PUT") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await updateBrokerChoice(env, user, await parseJson(request)));
+  }
+
   // Public broker information: no account, no orders, no money. See worker/src/brokers.js.
+  // The list is static reference data: let browsers and CDNs reuse it for 10 minutes.
   if (path === "/api/brokers" && method === "GET") {
-    return jsonResponse(listBrokers());
+    return jsonResponse(listBrokers(), 200, { "Cache-Control": "public, max-age=600" });
   }
   if (path === "/api/brokers/best-fit" && method === "GET") {
     let criteria;
@@ -290,7 +301,8 @@ async function handleApi(request, env) {
     } catch (err) {
       throw new ApiError(400, err.message);
     }
-    return jsonResponse(bestFit(criteria));
+    // Matches depend only on the query string and the static list: reuse them for 5 minutes.
+    return jsonResponse(bestFit(criteria), 200, { "Cache-Control": "public, max-age=300" });
   }
   if (path === "/api/universe" && method === "GET") {
     await requirePaidAccess(env, request);
