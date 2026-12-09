@@ -11,8 +11,8 @@ and an event-driven backtester.
 > involves substantial risk of loss.
 >
 > 💰 **Money.** This app does not hold, receive or send trading money. Users fund their
-> broker account and withdraw from it directly with that broker, using the methods the broker
-> accepts. The only payments the app takes are its own subscription fees (see
+> broker account and withdraw from it directly with that broker, through the broker's approved
+> funding channels. The only payments the app takes are its own subscription fees (see
 > "Landing page, payments & paid access").
 
 ---

@@ -17,10 +17,14 @@ covers the reversed request. The owner chose "full live trading with funding and
 2026-11-29. The choice does not remove the blockers in section 4.
 
 **Later clarification (owner):** the app does not hold money. Users fund their broker accounts, and
-withdraw from them, directly with the broker, through the payment methods that broker accepts. The app
+withdraw from them, directly with the broker, through the broker's approved funding channels. The app
 never receives, holds or sends trading money, so the "funding" and "withdrawals" items above mean
 links to the broker's own pages, not app-run payment flows. The app's own subscription payments
 (`/api/payments`) are separate and are not trading funds.
+
+**Decision (owner, after the options were presented):** live order routing is not being built now.
+The gates in section 4 (licensed partner, legal review, forward demo test) stay in force. Demo routing
+also waits for a named partner and legal review, as in section 6.
 
 ## 2. What the app is today
 
