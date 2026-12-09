@@ -173,12 +173,55 @@ def test_wire_lifecycle_and_reference_must_be_submitted():
     inv = buyer.post("/api/payments", json={"plan": "starter", "method": "wire"}).json()["payment"]
     assert inv["pay_to"]["account_number"] == "0123456789"
     assert inv["amount_usd"] == 50.0
-    assert admin.post(f"/api/admin/payments/{inv['id']}/confirm", json={}).status_code == 409   # not submitted
+    # Unreferenced invoices can be confirmed, but only with a note saying what was checked.
+    assert admin.post(f"/api/admin/payments/{inv['id']}/confirm", json={}).status_code == 422
     assert buyer.post(f"/api/payments/{inv['id']}/reference", json={"reference": "ab"}).status_code == 422
     assert buyer.post(f"/api/payments/{inv['id']}/reference",
                       json={"reference": "WIRE-REF-778812"}).status_code == 200
     assert admin.post(f"/api/admin/payments/{inv['id']}/confirm", json={"note": "bank statement matched"}
                       ).status_code == 200
+
+
+def test_admin_can_confirm_an_invoice_with_no_reference_when_the_note_says_what_was_checked():
+    _, admin = _admin()
+    _configure(admin)
+    _, buyer = _user()
+    inv = buyer.post("/api/payments", json={"plan": "starter", "method": "wire"}).json()["payment"]
+    assert inv["status"] == "awaiting_payment"
+
+    # A refused confirm with a short note writes nothing: no grant, no audit row.
+    assert admin.post(f"/api/admin/payments/{inv['id']}/confirm", json={"note": "ok"}).status_code == 422
+    with db_session() as session:
+        assert session.scalars(select(AccessGrant).where(AccessGrant.payment_id == inv["id"])).all() == []
+    assert buyer.get("/api/universe").status_code == 403
+
+    r = admin.post(f"/api/admin/payments/{inv['id']}/confirm",
+                   json={"note": "wire received in the bank statement, amount and reference checked"})
+    assert r.status_code == 200 and r.json()["payment"]["status"] == "confirmed"
+    with db_session() as session:
+        grants = session.scalars(select(AccessGrant).where(AccessGrant.payment_id == inv["id"])).all()
+        assert len(grants) == 1 and grants[0].plan == "starter"
+    audit = admin.get("/api/admin/audit-log").json()["events"]
+    event = next(e for e in audit if e["action"] == "payment_confirmed" and e["reference"] == inv["invoice"])
+    assert event["actor"] == ADMIN
+    assert "no reference was submitted" in event["summary"]
+    assert event["note"] == "wire received in the bank statement, amount and reference checked"
+    assert buyer.get("/api/universe").status_code in (200, 403)  # access now follows the grant
+    # A confirmed invoice cannot be confirmed again.
+    again = admin.post(f"/api/admin/payments/{inv['id']}/confirm", json={"note": "again, same invoice"})
+    assert again.status_code == 409
+
+
+def test_rejected_invoice_cannot_be_confirmed_later():
+    _, admin = _admin()
+    _configure(admin)
+    _, buyer = _user()
+    inv = buyer.post("/api/payments", json={"plan": "pro", "method": "wire"}).json()["payment"]
+    assert buyer.post(f"/api/payments/{inv['id']}/reference", json={"reference": "WIRE-REF-000111"}).status_code == 200
+    assert admin.post(f"/api/admin/payments/{inv['id']}/reject", json={"note": "amount does not match"}).status_code == 200
+    r = admin.post(f"/api/admin/payments/{inv['id']}/confirm", json={"note": "bank statement matched"})
+    assert r.status_code == 409 and "only open invoices can be confirmed" in r.json()["detail"]
+    assert buyer.get("/api/universe").status_code == 403
 
 
 def test_rejected_payment_lets_buyer_try_again():

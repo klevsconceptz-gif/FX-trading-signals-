@@ -325,15 +325,32 @@ def list_payments(status: Optional[str] = None) -> list[dict[str, Any]]:
         return out
 
 
+class NoteRequired(ValueError):
+    """Confirming an invoice that has no submitted reference needs a note saying what was checked."""
+
+
 def confirm_payment(payment_id: int, operator: str, note: str = "") -> dict[str, Any]:
     with db_session() as s:
         decided_at = _now()
         decision_note = (note or "").strip()[:300] or None
+        # Check before writing anything, so a refused confirm leaves no audit row behind.
+        # Read only the status column: loading the whole row here would leave a stale copy in the
+        # session, and the audit row below would then miss the decision note.
+        current_status = s.scalar(select(Payment.status).where(Payment.id == payment_id))
+        if current_status is None:
+            raise LookupError("payment not found")
+        if current_status not in OPEN_STATUSES:
+            raise ValueError(f"only open invoices can be confirmed (this one is {current_status.replace('_', ' ')})")
+        if current_status == "awaiting_payment" and len(decision_note or "") < 3:
+            raise NoteRequired(
+                "this invoice has no submitted reference: give a note of at least 3 characters "
+                "saying what payment you checked"
+            )
         # Compare-and-set first (before any read) so competing requests serialize
-        # on this row and only one can transition submitted -> confirmed.
+        # on this row and only one can transition an open invoice -> confirmed.
         result = s.execute(
             update(Payment)
-            .where(Payment.id == payment_id, Payment.status == "submitted")
+            .where(Payment.id == payment_id, Payment.status.in_(OPEN_STATUSES))
             .values(status="confirmed", decided_at=decided_at,
                     decided_by=operator, decision_note=decision_note)
             .execution_options(synchronize_session=False)
@@ -343,7 +360,7 @@ def confirm_payment(payment_id: int, operator: str, note: str = "") -> dict[str,
             if current is None:
                 raise LookupError("payment not found")
             raise ValueError(
-                f"only submitted payments can be confirmed (this one is {current.status.replace('_', ' ')})"
+                f"only open invoices can be confirmed (this one is {current.status.replace('_', ' ')})"
             )
 
         p = s.get(Payment, payment_id)
@@ -354,7 +371,8 @@ def confirm_payment(payment_id: int, operator: str, note: str = "") -> dict[str,
             s,
             actor=operator,
             action="payment_confirmed",
-            summary=f"Confirmed payment; granted {ACCESS_DAYS} days of {p.plan} access",
+            summary=f"Confirmed payment; granted {ACCESS_DAYS} days of {p.plan} access"
+            + ("" if p.reference else " (no reference was submitted)"),
             target=target,
             payment_id=p.id,
             grant_id=grant.id,
