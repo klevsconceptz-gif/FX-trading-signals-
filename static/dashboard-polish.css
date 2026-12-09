@@ -418,3 +418,7 @@ footer { padding: 22px 18px; color: #8499a9; font-size: 10.5px; border-color: rg
 .broker-card .fact-no { border-color: #c2566b; color: #f0a3b0; }
 .broker-card .fact-unk { border-style: dashed; color: #9fb0bd; }
 .broker-card ul.broker-why { margin-top: 6px; }
+.broker-head { display: flex; gap: 12px; align-items: center; }
+.broker-head > div { min-width: 0; }
+.broker-logo { display: block; height: 40px; max-width: 170px; width: auto; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px 8px; margin-bottom: 8px; }
+.broker-head .broker-logo { margin-bottom: 0; flex: 0 0 auto; }

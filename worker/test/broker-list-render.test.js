@@ -6,10 +6,12 @@ import { listBrokers } from "../src/brokers.js";
 
 // The browser code in static/app.js is not a module, so load its broker-list renderer from the file.
 const appJs = fs.readFileSync(fileURLToPath(new URL("../../static/app.js", import.meta.url)), "utf8");
-const from = appJs.indexOf("const brokerFact");
+const from = appJs.indexOf("const BROKER_LOGOS");
 const to = appJs.indexOf("async function loadBrokerList");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const renderBrokerList = new Function("esc", `${appJs.slice(from, to)}\nreturn renderBrokerList;`)(esc);
+const { renderBrokerList, BROKER_LOGOS } =
+  new Function("esc", `${appJs.slice(from, to)}\nreturn { renderBrokerList, BROKER_LOGOS };`)(esc);
+const LOGO_DIR = fileURLToPath(new URL("../../static/brokers/", import.meta.url));
 
 test("every broker in the registry gets one card", () => {
   const html = renderBrokerList(listBrokers());
@@ -37,4 +39,22 @@ test("broker text from the data is escaped", () => {
   const html = renderBrokerList({ ...data, brokers: [broker] });
   assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /&lt;img src=x/);
+});
+
+test("every broker in the registry has a logo file that exists", () => {
+  for (const b of listBrokers().brokers) {
+    const file = BROKER_LOGOS[b.id];
+    assert.ok(file, `no logo mapped for ${b.id}`);
+    assert.ok(fs.existsSync(`${LOGO_DIR}${file}`), `missing ${file}`);
+  }
+});
+
+test("each card shows its broker's logo, and an unknown broker shows none", () => {
+  const data = listBrokers();
+  const html = renderBrokerList(data);
+  for (const b of data.brokers) {
+    assert.match(html, new RegExp(`<img class="broker-logo" src="/static/brokers/${BROKER_LOGOS[b.id].replace(".", "\\.")}" alt="${esc(b.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} logo"`));
+  }
+  const none = renderBrokerList({ ...data, brokers: [{ ...data.brokers[0], id: "not_a_broker" }] });
+  assert.doesNotMatch(none, /class="broker-logo"/);
 });

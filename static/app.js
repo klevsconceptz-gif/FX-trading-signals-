@@ -883,6 +883,7 @@ function renderBrokerMatches(r) {
   const cards = r.matches.length
     ? r.matches.map((m, i) => `
       <div class="broker-match${i === 0 ? " best" : ""}">
+        ${brokerLogo(m.id, m.name)}
         <h3>${i === 0 ? "Best fit: " : ""}${esc(m.name)}</h3>
         <ul class="broker-why">${list(m.reasons)}</ul>
         ${m.caveats.length ? `<details><summary>Things to check</summary><ul>${list(m.caveats)}</ul></details>` : ""}
@@ -897,6 +898,25 @@ function renderBrokerMatches(r) {
 }
 
 $("#broker-form").addEventListener("submit", runBrokerFinder);
+
+/* Broker logos, one file per broker id under static/brokers/. A broker without a file shows no logo. */
+const BROKER_LOGOS = {
+  ibkr: "ibkr.png",
+  oanda_us: "oanda_us.png",
+  tastyfx: "tastyfx.png",
+  tradovate: "tradovate.png",
+  tastytrade: "tastytrade.png",
+  alpaca: "alpaca.png",
+  saxo: "saxo.png",
+  ig: "ig.png",
+  pepperstone: "pepperstone.png",
+  fp_markets: "fp_markets.png",
+};
+function brokerLogo(id, name) {
+  const file = BROKER_LOGOS[id];
+  if (!file) return "";
+  return `<img class="broker-logo" src="/static/brokers/${file}" alt="${esc(name)} logo" loading="lazy" decoding="async" />`;
+}
 
 /* The full list: one card per broker, every fact shown. Unconfirmed facts read "not confirmed". */
 const brokerFact = (v) => (v === true ? "Yes" : v === false ? "No" : "not confirmed");
@@ -925,8 +945,10 @@ function renderBrokerList(r) {
       .map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n + 1}</a>`).join(" ");
     return `
       <div class="broker-card">
-        <h3>${esc(b.name)}</h3>
-        <p class="hint">${esc(b.legal_entity)} · ${esc(b.regulator)}</p>
+        <div class="broker-head">${brokerLogo(b.id, b.name)}<div>
+          <h3>${esc(b.name)}</h3>
+          <p class="hint">${esc(b.legal_entity)} · ${esc(b.regulator)}</p>
+        </div></div>
         <p class="facts">
           ${brokerChip(`US residents: ${brokerFact(b.serves.us)}`, b.serves.us)}
           ${brokerChip(`Outside the US: ${brokerFact(b.serves.non_us)}`, b.serves.non_us)}
