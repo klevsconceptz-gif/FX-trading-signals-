@@ -280,8 +280,9 @@ async function handleApi(request, env) {
   }
 
   // Public broker information: no account, no orders, no money. See worker/src/brokers.js.
+  // The list is static reference data: let browsers and CDNs reuse it for 10 minutes.
   if (path === "/api/brokers" && method === "GET") {
-    return jsonResponse(listBrokers());
+    return jsonResponse(listBrokers(), 200, { "Cache-Control": "public, max-age=600" });
   }
   if (path === "/api/brokers/best-fit" && method === "GET") {
     let criteria;
@@ -290,7 +291,8 @@ async function handleApi(request, env) {
     } catch (err) {
       throw new ApiError(400, err.message);
     }
-    return jsonResponse(bestFit(criteria));
+    // Matches depend only on the query string and the static list: reuse them for 5 minutes.
+    return jsonResponse(bestFit(criteria), 200, { "Cache-Control": "public, max-age=300" });
   }
   if (path === "/api/universe" && method === "GET") {
     await requirePaidAccess(env, request);
