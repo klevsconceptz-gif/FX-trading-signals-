@@ -983,7 +983,7 @@ async function loadMtAccount() {
 }
 
 async function placeTrade(symbol) {
-  const ins = (SCAN?.instructions || []).find((i) => i.symbol === symbol);
+  const ins = ((SCAN && SCAN.instructions) || []).find((i) => i.symbol === symbol);
   if (!ins) return;
   const lots = TRADE.lotSize == null ? ins.lots : TRADE.lotSize;
   const live = MT.accountType === "live";
