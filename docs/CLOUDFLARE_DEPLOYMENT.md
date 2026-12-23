@@ -100,6 +100,7 @@ Two workflows:
 | `KLEVS_RESET_EMAIL_TOKEN` | No | Token for the reset-e-mail endpoint (section 6) |
 | `TELEGRAM_BOT_TOKEN` | No | Bot token from @BotFather. Set all three Telegram secrets, or none. Used to post signals to the private channel |
 | `TELEGRAM_CHAT_ID` | No | Numeric id of the private channel (starts with `-100`). The bot must be an admin of the channel |
+| `METAAPI_TOKEN` | No | MetaApi token for connecting users' own MT4/MT5 broker accounts (manual-confirm orders). Unset: broker connection stays off |
 | `TELEGRAM_POST_SECRET` | No | Bearer secret for the Worker's `/api/internal/telegram/post` endpoint. The publish job no longer uses it. Any long random string |
 
 3. Add these **environment variables** (not secret):
@@ -222,6 +223,7 @@ Worker (set with `wrangler secret put` or in `vars`):
 | `KLEVS_RESET_EMAIL_TOKEN` | secret | Token for the reset-e-mail endpoint |
 | `TELEGRAM_BOT_TOKEN` | secret | Telegram bot token. Never logged or returned |
 | `TELEGRAM_CHAT_ID` | secret | Private channel id for signal posts |
+| `METAAPI_TOKEN` | secret | MetaApi token. Never logged or returned |
 | `TELEGRAM_POST_SECRET` | secret | Bearer secret for `POST /api/internal/telegram/post` (the Worker's endpoint; not used by the publish job) |
 | `KLEVS_API_ORIGIN` | Pages variable | Overrides the Worker origin the Pages function proxies to |
 
