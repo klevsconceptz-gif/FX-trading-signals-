@@ -1,10 +1,11 @@
 import { ApiError, requireDatabase } from "./http.js";
 import { BROKERS } from "./brokers.js";
 
-// A user's chosen broker, for the signals. Choosing one stores a preference only: this app sends
-// no orders to any broker, and automatic trading is not built, so it is reported as unavailable.
+// A user's chosen broker, for the signals. Choosing one stores a preference only. Orders go
+// only to the user's own connected MT4/MT5 account (worker/src/metaapi.js), one confirmed
+// trade at a time; automatic trading is not available.
 export const AUTO_TRADE_REASON =
-  "Automatic trading is not available. This app does not send orders to any broker. See docs/LIVE_TRADING_PLAN.md.";
+  "Automatic trading is not available. Connect your MT4/MT5 account below to place each trade manually after confirming it.";
 
 /** Returns the broker id if it is in the broker list, or null to clear the choice. Throws 422. */
 export function validateBrokerId(value) {
