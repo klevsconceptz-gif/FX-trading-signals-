@@ -85,11 +85,17 @@ function renderInstructions(list) {
         </div>
         <div class="ins-line">${ins.one_line}</div>
         ${sizeLine(ins)}
+        ${(ins.action === "buy" || ins.action === "sell") && MT.connected && !MT.killSwitch
+          ? `<button class="ins-trade" data-symbol="${ins.symbol}">Place ${ins.action.toUpperCase()} on my ${MT.accountType} MT account</button>`
+          : ""}
         <div class="ins-pred">🔮 ${ins.prediction}</div>
         ${exitLine ? `<div class="ins-exits">${exitLine}</div>` : ""}
       </div>`;
     })
     .join("");
+  el.querySelectorAll(".ins-trade").forEach((btn) =>
+    btn.addEventListener("click", () => placeTrade(btn.dataset.symbol))
+  );
   el.querySelectorAll(".ins-link").forEach((btn) =>
     btn.addEventListener("click", () => {
       loadPair(btn.dataset.symbol);
@@ -144,6 +150,7 @@ async function loadScan(refresh = false) {
     renderScan();
     if (!TRADE.loaded) loadTradeSettings();
     if (!BROKER.loaded) loadBrokerChoice();
+    if (!MT.loaded) loadMtAccount();
   } catch (e) {
     if (e.network) {
       // Keep the last loaded signals on screen and say why they may be out of date.
@@ -776,6 +783,7 @@ $("#btn-admin").addEventListener("click", () => {
 
 $("#btn-logout").addEventListener("click", () => {
   TRADE = { lotSize: null, loaded: false };   // the next account must not inherit this lot size
+  MT = { connected: false, accountType: "demo", killSwitch: false, loaded: false };
   BROKER = { id: null, name: null, reason: null, loaded: false };
   window.Auth.logout();
 });
@@ -941,6 +949,95 @@ setInterval(() => { if ($("#paywall").hidden) loadScan(true); }, 5 * 60 * 1000);
 // back online after a failed scan: load the signals again without asking the user
 window.addEventListener("online", () => {
   if (scanFailed && !scanInProgress && $("#paywall").hidden) loadScan(true);
+});
+
+
+/* ---------------- MT4/MT5 broker account (MetaApi, manual-confirm only) ---------------- */
+
+// The user's own broker account at any MT4/MT5 broker. Trading funds stay with
+// that broker: deposits/withdrawals use the broker's approved payment methods.
+// This app only sends an order after the user confirms that exact trade.
+let MT = { connected: false, accountType: "demo", killSwitch: false, loaded: false };
+
+function paintMtControl() {
+  $("#mt-disconnect").hidden = !MT.connected;
+  $("#mt-kill").hidden = !MT.connected;
+  $("#mt-kill").textContent = `Kill switch: ${MT.killSwitch ? "ON" : "off"}`;
+  if (MT.connected) {
+    $("#mt-status").textContent =
+      `Connected: ${MT.platform.toUpperCase()} ${MT.server} login ${MT.login} (${MT.accountType}). ` +
+      (MT.killSwitch ? "Kill switch ON — no orders will be placed." : "Confirm each trade on its signal card.");
+  }
+}
+
+async function loadMtAccount() {
+  let res;
+  try { res = await apiFetch("/api/me/mt-account"); } catch (e) { return; }
+  if (!res.ok) return;
+  const body = await res.json();
+  MT = { connected: Boolean(body.connected), accountType: body.account_type || "demo",
+         killSwitch: Boolean(body.kill_switch), platform: body.platform, server: body.server,
+         login: body.login, loaded: true };
+  paintMtControl();
+  if (SCAN) renderInstructions(SCAN.instructions || []);
+}
+
+async function placeTrade(symbol) {
+  const ins = (SCAN?.instructions || []).find((i) => i.symbol === symbol);
+  if (!ins) return;
+  const lots = TRADE.lotSize == null ? ins.lots : TRADE.lotSize;
+  const live = MT.accountType === "live";
+  const ok = window.confirm(
+    `Place ${ins.action.toUpperCase()} ${symbol} ${lots.toFixed(2)} lots on your ${MT.accountType} MT account?\n` +
+    `Entry ≈ ${fmt(ins.entry)} · stop ${fmt(ins.stop)} · target ${fmt(ins.target)}` +
+    (live ? "\n\nThis is a LIVE account — real money." : ""));
+  if (!ok) return;
+  const res = await apiFetch("/api/me/mt-account/trade", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ symbol, side: ins.action.toUpperCase(), volume: lots,
+      entry: ins.entry, stop_loss: ins.stop, take_profit: ins.target, confirm_live: live }),
+  });
+  const body = await res.json().catch(() => ({}));
+  $("#mt-status").textContent = res.ok
+    ? `Order ${body.status}: ${body.side} ${body.symbol} ${Number(body.volume).toFixed(2)} lots${body.order_id ? ` (order ${body.order_id})` : ""}.`
+    : (body.detail || "Order could not be placed.");
+}
+
+$("#mt-connect").addEventListener("click", async () => {
+  const password = $("#mt-password").value;
+  const res = await apiFetch("/api/me/mt-account", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ platform: $("#mt-platform").value, server: $("#mt-server").value.trim(),
+      login: $("#mt-login").value.trim(), password, account_type: $("#mt-type").value }),
+  });
+  $("#mt-password").value = "";   // never keep the MT password in the page
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { $("#mt-status").textContent = body.detail || "Could not connect that account."; return; }
+  MT = { connected: true, accountType: body.account_type, killSwitch: Boolean(body.kill_switch),
+         platform: body.platform, server: body.server, login: body.login, loaded: true };
+  paintMtControl();
+  if (SCAN) renderInstructions(SCAN.instructions || []);
+});
+$("#mt-disconnect").addEventListener("click", async () => {
+  await apiFetch("/api/me/mt-account", { method: "DELETE" });
+  MT = { connected: false, accountType: "demo", killSwitch: false, loaded: true };
+  paintMtControl();
+  $("#mt-status").textContent = "Broker account disconnected.";
+  if (SCAN) renderInstructions(SCAN.instructions || []);
+});
+$("#mt-kill").addEventListener("click", async () => {
+  const res = await apiFetch("/api/me/mt-account/kill-switch", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kill_switch: !MT.killSwitch }),
+  });
+  if (!res.ok) return;
+  const body = await res.json();
+  MT.killSwitch = Boolean(body.kill_switch);
+  paintMtControl();
+  if (SCAN) renderInstructions(SCAN.instructions || []);
 });
 
 /* ---------------- find your broker (public broker information, no account needed) ---------------- */

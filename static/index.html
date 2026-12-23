@@ -93,6 +93,24 @@
         <button id="broker-save" type="button">Save</button>
         <span class="hint" id="broker-status"></span>
       </div>
+      <div class="lot-control" id="mt-control">
+        <label for="mt-server">Connect MT4/MT5 broker account</label>
+        <select id="mt-platform" aria-label="Platform">
+          <option value="mt5">MT5</option>
+          <option value="mt4">MT4</option>
+        </select>
+        <input id="mt-server" type="text" placeholder="Broker server (e.g. Exness-MT5Real)" autocomplete="off" />
+        <input id="mt-login" type="text" inputmode="numeric" placeholder="MT login number" autocomplete="off" />
+        <input id="mt-password" type="password" placeholder="MT password (not stored)" autocomplete="off" />
+        <select id="mt-type" aria-label="Account type">
+          <option value="demo">Demo</option>
+          <option value="live">Live</option>
+        </select>
+        <button id="mt-connect" type="button">Connect</button>
+        <button id="mt-disconnect" type="button" hidden>Disconnect</button>
+        <button id="mt-kill" type="button" hidden>Kill switch: off</button>
+        <span class="hint" id="mt-status">Orders are placed only when you confirm each trade. Deposit and withdraw directly with your broker through their approved payment methods — this app never holds trading money.</span>
+      </div>
       <div id="instructions" class="instructions"><div class="empty">Scanning market…</div></div>
     </div>
 
