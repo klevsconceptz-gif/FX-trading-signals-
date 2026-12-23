@@ -34,6 +34,20 @@ function sideClass(side) {
   return side === "BUY" ? "buy" : side === "SELL" ? "sell" : "wait";
 }
 
+// The lot size this user actually trades: their saved choice when set, else the
+// signal's risk-based size. TRADE is declared with the lot-size control below;
+// these helpers only run after the script has loaded.
+function displayLots(p) {
+  if (!p || !(p.lots > 0)) return null;
+  return TRADE.lotSize == null ? p.lots : TRADE.lotSize;
+}
+
+function displayRisk(p) {
+  const lots = displayLots(p);
+  if (lots == null || !(p.risk_amount > 0)) return null;
+  return (p.risk_amount / p.lots) * lots;
+}
+
 /* ---------------- tabs ---------------- */
 
 $$(".tab").forEach((btn) =>
@@ -221,8 +235,8 @@ function renderScan() {
       <td>${fmt(p.stop)}</td>
       <td>${p.target2 ? fmt(p.target2) : "—"}</td>
       <td>${p.risk_reward ? p.risk_reward.toFixed(2) : "—"}</td>
-      <td>${p.lots ? p.lots.toFixed(2) : "—"}</td>
-      <td>${p.risk_amount ? "$" + fmt(p.risk_amount, 0) : "—"}</td>
+      <td>${displayLots(p) ? displayLots(p).toFixed(2) : "—"}</td>
+      <td>${displayRisk(p) ? "$" + fmt(displayRisk(p), 0) : "—"}</td>
       <td>${p.time_stop_bars ? p.time_stop_bars + " bars" : "—"}</td>
     </tr>`
     )
@@ -370,7 +384,7 @@ function renderPair() {
       <div class="level"><div class="lbl">Take profit (sell)</div><div class="val" style="color:var(--green)">${fmt(p.target)}</div></div>
       <div class="level"><div class="lbl">Stretch target</div><div class="val" style="color:var(--green)">${fmt(p.target2)}</div></div>
       <div class="level"><div class="lbl">Risk : reward</div><div class="val">1 : ${p.risk_reward ? p.risk_reward.toFixed(2) : "—"}</div></div>
-      <div class="level"><div class="lbl">Size</div><div class="val">${p.lots ? p.lots.toFixed(2) + " lots" : "—"}</div></div>
+      <div class="level"><div class="lbl">Size${TRADE.lotSize == null ? "" : " (your lots)"}</div><div class="val">${displayLots(p) ? displayLots(p).toFixed(2) + " lots" : "—"}${displayRisk(p) ? ` · risk $${fmt(displayRisk(p), 0)}` : ""}</div></div>
     </div>
     <ol class="actions">${steps}</ol>
     ${f ? `<div class="factors">
@@ -783,7 +797,8 @@ let TRADE = { lotSize: null, loaded: false };
 const money = (v) => `${Number(v).toFixed(2)} USD`;
 
 function sizeLine(ins) {
-  if ((ins.action !== "buy" && ins.action !== "sell") || ins.lots == null) return "";
+  if ((ins.action !== "buy" && ins.action !== "sell") || !(ins.lots > 0)
+      || ins.risk_per_lot == null || ins.reward_per_lot == null) return "";
   const yours = TRADE.lotSize;
   if (yours == null) {
     return `<div class="ins-size">Signal size ${ins.lots.toFixed(2)} lots · risk ${money(ins.risk_amount)} at the stop · first target ${money(ins.reward_per_lot * ins.lots)} <span class="hint">change it above</span></div>`;
@@ -812,7 +827,8 @@ async function loadTradeSettings() {
   const body = await res.json();
   TRADE = { lotSize: body.lot_size, loaded: true };
   paintLotControl();
-  if (SCAN) renderInstructions(SCAN.instructions || []);
+  if (SCAN) renderScan();
+  if (PAIR) renderPair();
 }
 
 async function saveLotSize(value) {
@@ -829,7 +845,8 @@ async function saveLotSize(value) {
   const body = await res.json();
   TRADE = { lotSize: body.lot_size, loaded: true };
   paintLotControl();
-  if (SCAN) renderInstructions(SCAN.instructions || []);
+  if (SCAN) renderScan();
+  if (PAIR) renderPair();
 }
 
 /* ---------------- broker: the user's chosen broker, for the signals ---------------- */
