@@ -859,8 +859,8 @@ async function saveLotSize(value) {
 
 /* ---------------- broker: the user's chosen broker, for the signals ---------------- */
 
-// A preference only. This app sends no orders to any broker. Automatic trading is not built, and
-// the server reports it as unavailable with the reason.
+// A preference only. Orders go only to the user's connected MT account (below), confirmed
+// one trade at a time; automatic trading is not available.
 let BROKER = { id: null, name: null, reason: null, loaded: false };
 
 function paintBrokerControl() {
