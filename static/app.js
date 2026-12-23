@@ -783,7 +783,7 @@ $("#btn-admin").addEventListener("click", () => {
 
 $("#btn-logout").addEventListener("click", () => {
   TRADE = { lotSize: null, loaded: false };   // the next account must not inherit this lot size
-  MT = { connected: false, accountType: "demo", killSwitch: false, loaded: false };
+  MT = { connected: false, accountType: "demo", killSwitch: false, autoTrade: false, loaded: false };
   BROKER = { id: null, name: null, reason: null, loaded: false };
   window.Auth.logout();
 });
@@ -957,12 +957,14 @@ window.addEventListener("online", () => {
 // The user's own broker account at any MT4/MT5 broker. Trading funds stay with
 // that broker: deposits/withdrawals use the broker's approved payment methods.
 // This app only sends an order after the user confirms that exact trade.
-let MT = { connected: false, accountType: "demo", killSwitch: false, loaded: false };
+let MT = { connected: false, accountType: "demo", killSwitch: false, autoTrade: false, loaded: false };
 
 function paintMtControl() {
   $("#mt-disconnect").hidden = !MT.connected;
   $("#mt-kill").hidden = !MT.connected;
-  $("#mt-kill").textContent = `Kill switch: ${MT.killSwitch ? "ON" : "off"}`;
+  $("#mt-auto").hidden = !MT.connected;
+  $("#mt-auto").textContent = `3 · Auto-trade signals: ${MT.autoTrade ? "ON — tap to turn off" : "OFF — tap to turn on"}`;
+  $("#mt-kill").textContent = MT.killSwitch ? "Kill switch: ON — trading blocked, tap to release" : "Kill switch: off — tap to block all trading";
   if (MT.connected) {
     $("#mt-status").textContent =
       `Connected: ${MT.platform.toUpperCase()} ${MT.server} login ${MT.login} (${MT.accountType}). ` +
@@ -976,7 +978,7 @@ async function loadMtAccount() {
   if (!res.ok) return;
   const body = await res.json();
   MT = { connected: Boolean(body.connected), accountType: body.account_type || "demo",
-         killSwitch: Boolean(body.kill_switch), platform: body.platform, server: body.server,
+         killSwitch: Boolean(body.kill_switch), autoTrade: Boolean(body.auto_trade), platform: body.platform, server: body.server,
          login: body.login, loaded: true };
   paintMtControl();
   if (SCAN) renderInstructions(SCAN.instructions || []);
@@ -996,7 +998,7 @@ async function placeTrade(symbol) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ symbol, side: ins.action.toUpperCase(), volume: lots,
-      entry: ins.entry, stop_loss: ins.stop, take_profit: ins.target, confirm_live: live }),
+      entry: ins.entry, stop_loss: ins.stop, take_profit: ins.target, runner: ins.runner, confirm_live: live }),
   });
   const body = await res.json().catch(() => ({}));
   $("#mt-status").textContent = res.ok
@@ -1015,14 +1017,14 @@ $("#mt-connect").addEventListener("click", async () => {
   $("#mt-password").value = "";   // never keep the MT password in the page
   const body = await res.json().catch(() => ({}));
   if (!res.ok) { $("#mt-status").textContent = body.detail || "Could not connect that account."; return; }
-  MT = { connected: true, accountType: body.account_type, killSwitch: Boolean(body.kill_switch),
+  MT = { connected: true, accountType: body.account_type, killSwitch: Boolean(body.kill_switch), autoTrade: Boolean(body.auto_trade),
          platform: body.platform, server: body.server, login: body.login, loaded: true };
   paintMtControl();
   if (SCAN) renderInstructions(SCAN.instructions || []);
 });
 $("#mt-disconnect").addEventListener("click", async () => {
   await apiFetch("/api/me/mt-account", { method: "DELETE" });
-  MT = { connected: false, accountType: "demo", killSwitch: false, loaded: true };
+  MT = { connected: false, accountType: "demo", killSwitch: false, autoTrade: false, loaded: true };
   paintMtControl();
   $("#mt-status").textContent = "Broker account disconnected.";
   if (SCAN) renderInstructions(SCAN.instructions || []);
@@ -1038,6 +1040,31 @@ $("#mt-kill").addEventListener("click", async () => {
   MT.killSwitch = Boolean(body.kill_switch);
   paintMtControl();
   if (SCAN) renderInstructions(SCAN.instructions || []);
+});
+
+$("#mt-auto").addEventListener("click", async () => {
+  const turningOn = !MT.autoTrade;
+  if (turningOn) {
+    const live = MT.accountType === "live";
+    const ok = window.confirm(
+      `Turn auto-trade ON for your ${MT.accountType} MT account?\n` +
+      "New BUY/SELL signals will be placed automatically at your lot size " +
+      "(max 5 per day, one per pair per day), split 50% at TP1 (1.5R) and 50% runner, same stop." +
+      (live ? "\n\nThis is a LIVE account — real money, no per-trade confirmation." : ""));
+    if (!ok) return;
+  }
+  const res = await apiFetch("/api/me/mt-account/auto-trade", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ auto_trade: turningOn, confirm_live_auto: turningOn && MT.accountType === "live" }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { $("#mt-status").textContent = body.detail || "Could not change auto-trade."; return; }
+  MT.autoTrade = Boolean(body.auto_trade);
+  paintMtControl();
+  $("#mt-status").textContent = MT.autoTrade
+    ? "Auto-trade ON: new signals will be placed automatically at your lot size. Kill switch stops everything."
+    : "Auto-trade OFF: manual-confirm only.";
 });
 
 /* ---------------- find your broker (public broker information, no account needed) ---------------- */

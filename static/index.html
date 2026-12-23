@@ -78,38 +78,52 @@
         <span class="hint">when to buy · predicted outcome · when to sell — refreshed hourly</span>
         <span class="hint" id="instruction-time"></span>
       </h2>
+      <div class="setup-steps">
+        <p class="setup-title">Trade in 3 steps</p>
+        <ol>
+          <li><strong>Set your lot size</strong> — how big each trade is (0.01 is the smallest).</li>
+          <li><strong>Connect your MT4/MT5 account</strong> — the broker account your trades will open on.</li>
+          <li><strong>Choose how trades open</strong> — tap “Place trade” on a signal yourself, or turn on
+            <strong>Auto-trade signals</strong> and new signals open automatically at your lot size.</li>
+        </ol>
+        <p class="hint">Your money stays with your broker: deposit and withdraw there, through their approved
+          payment methods. This app never holds trading money, and your MT password is never stored.
+          The kill switch stops all trading instantly.</p>
+      </div>
       <div class="lot-control" id="lot-control">
-        <label for="lot-input">Your lot size</label>
-        <input id="lot-input" type="number" min="0.01" max="50" step="0.01" inputmode="decimal" placeholder="signal size" aria-describedby="lot-status" />
-        <button id="lot-save" type="button">Save</button>
-        <button id="lot-reset" type="button">Use signal size</button>
-        <span class="hint" id="lot-status"></span>
+        <label for="lot-input">1 · Your lot size</label>
+        <input id="lot-input" type="number" min="0.01" max="50" step="0.01" inputmode="decimal" placeholder="e.g. 0.10" aria-describedby="lot-status" />
+        <button id="lot-save" type="button">Save lot size</button>
+        <button id="lot-reset" type="button">Use signal size instead</button>
+        <span class="hint" id="lot-status">Leave empty to use the size suggested by each signal.</span>
       </div>
       <div class="lot-control" id="broker-control">
-        <label for="broker-select">Your broker</label>
+        <label for="broker-select">Your broker (optional)</label>
         <select id="broker-select" aria-describedby="broker-status">
           <option value="">No broker chosen</option>
         </select>
-        <button id="broker-save" type="button">Save</button>
+        <button id="broker-save" type="button">Save broker</button>
         <span class="hint" id="broker-status"></span>
       </div>
       <div class="lot-control" id="mt-control">
-        <label for="mt-server">Connect MT4/MT5 broker account</label>
+        <label for="mt-server">2 · Connect MT4/MT5 account</label>
         <select id="mt-platform" aria-label="Platform">
           <option value="mt5">MT5</option>
           <option value="mt4">MT4</option>
         </select>
         <input id="mt-server" type="text" placeholder="Broker server (e.g. Exness-MT5Real)" autocomplete="off" />
         <input id="mt-login" type="text" inputmode="numeric" placeholder="MT login number" autocomplete="off" />
-        <input id="mt-password" type="password" placeholder="MT password (not stored)" autocomplete="off" />
+        <input id="mt-password" type="password" placeholder="MT password (never stored)" autocomplete="off" />
         <select id="mt-type" aria-label="Account type">
-          <option value="demo">Demo</option>
-          <option value="live">Live</option>
+          <option value="demo">Demo (practice money)</option>
+          <option value="live">Live (real money)</option>
         </select>
-        <button id="mt-connect" type="button">Connect</button>
+        <button id="mt-connect" type="button">Connect account</button>
         <button id="mt-disconnect" type="button" hidden>Disconnect</button>
+        <button id="mt-auto" type="button" hidden>3 · Auto-trade signals: OFF</button>
         <button id="mt-kill" type="button" hidden>Kill switch: off</button>
-        <span class="hint" id="mt-status">Orders are placed only when you confirm each trade. Deposit and withdraw directly with your broker through their approved payment methods — this app never holds trading money.</span>
+        <span class="hint" id="mt-status">Not connected yet. Connect your account to place trades from signals,
+          or turn on auto-trade after connecting.</span>
       </div>
       <div id="instructions" class="instructions"><div class="empty">Scanning market…</div></div>
     </div>
