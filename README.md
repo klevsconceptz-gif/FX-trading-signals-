@@ -7,9 +7,10 @@ profits, and where the stop loss belongs** — with full portfolio risk manageme
 and an event-driven backtester.
 
 > ⚠ **Educational software.** Nothing here is financial advice. This platform is
-> analysis/simulation, plus optional manual-confirm order placement on the
-> user's own MT4/MT5 broker account via MetaApi (demo by default, kill switch,
-> no auto trading). Trading FX
+> analysis/simulation, plus optional order placement on the user's own
+> MT4/MT5 broker account via MetaApi: manual-confirm per trade, or opt-in
+> auto-trade signals (off by default, demo default, kill switch overrides,
+> daily cap). Trading FX
 > involves substantial risk of loss.
 >
 > 💰 **Money.** This app does not hold, receive or send trading money. Users fund their
