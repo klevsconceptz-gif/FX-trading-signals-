@@ -216,7 +216,13 @@ def test_pinned_eurusd_baseline_matches_cli_path():
     """Regression pin for the deterministic synthetic market; update intentionally when it changes.
 
     Re-pinned when sizing moved to whole 0.01-lot steps and prices to broker decimals: the same
-    65 trades, with slightly smaller position sizes."""
+    65 trades, with slightly smaller position sizes.
+
+    Re-pinned 2026-12-22 for the stop-loss adjustment (trend 1.5->1.75 ATR, range
+    1.2->1.5 ATR, stop floored at k*ATR + spread, structure may only widen):
+    65 -> 53 trades, PF 1.631 -> 1.480, return +15.674% -> +9.749% on this
+    synthetic market. Wider stops trade less often and give back synthetic
+    performance in exchange for fewer noise stop-outs live."""
     from fxbot.config import AppConfig
     from fxbot.data import MarketData
 
@@ -226,6 +232,6 @@ def test_pinned_eurusd_baseline_matches_cli_path():
     cfg.risk.risk_per_trade_pct = 0.75
     df = MarketData(cfg.data).load(["EURUSD"])["EURUSD"]
     m = run_backtest("EURUSD", df, cfg, equity=10_000.0).metrics
-    assert m["trades"] == 65
-    assert m["profit_factor"] == pytest.approx(1.631, abs=0.001)
-    assert m["total_return_pct"] == pytest.approx(15.674, abs=0.001)
+    assert m["trades"] == 53
+    assert m["profit_factor"] == pytest.approx(1.480, abs=0.001)
+    assert m["total_return_pct"] == pytest.approx(9.749, abs=0.001)

@@ -27,7 +27,7 @@ def test_landing_has_core_seo_metadata():
     # structured data must be valid JSON and describe the app
     ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
     graph = json.loads(ld.group(1))["@graph"]
-    assert {item["@type"] for item in graph} == {"WebSite", "SoftwareApplication"}
+    assert {item["@type"] for item in graph} == {"WebSite", "SoftwareApplication", "FAQPage"}
     assert re.search(r"<h1>", html) and html.count("<h1>") == 1
 
 

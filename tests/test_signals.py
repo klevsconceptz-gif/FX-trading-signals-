@@ -173,3 +173,48 @@ def test_wait_plan_says_do_not_buy():
     assert plan.side == "WAIT"
     blob = " ".join(plan.actions).upper()
     assert "DO NOT BUY" in blob
+
+
+def test_stop_never_tightened_below_atr_floor_by_structure(monkeypatch):
+    """A support/resistance level hugging the entry must not shrink the stop.
+
+    Regression: structure refinement used to move the stop to just beyond the
+    nearest level with no floor, so a level 0.1 ATR away produced a ~0.35 ATR
+    stop (and a 1.5R target inside market noise). The stop distance must stay
+    at or beyond k_sl * ATR + one typical spread.
+    """
+    import fxbot.signals as signals_mod
+    from fxbot.universe import BY_SYMBOL
+
+    cfg = SignalConfig()
+    ins = BY_SYMBOL["EURUSD"]
+    spread = ins.typical_spread_pips * ins.pip
+    idx = pd.date_range("2025-01-01", periods=300, freq="h")
+
+    for drift, side in ((0.0009, "BUY"), (-0.0009, "SELL")):
+        close = 1.0 * np.cumprod(
+            1 + np.sign(drift) * np.abs(np.sin(np.arange(300) / 12)) * 0.0012 + drift
+        )
+        df = pd.DataFrame(
+            {
+                "open": np.roll(close, 1),
+                "high": close * 1.0007,
+                "low": close * 0.9993,
+                "close": close,
+            },
+            index=idx,
+        ).iloc[1:]
+        last = float(df["close"].iloc[-1])
+        # nearest level a hair away from entry: the old code tightened to it
+        monkeypatch.setattr(
+            signals_mod,
+            "support_resistance",
+            lambda _df, last=last: {
+                "support": [last * 0.99995],
+                "resistance": [last * 1.00005],
+            },
+        )
+        plan = build_plan("EURUSD", df, cfg)
+        assert plan.side == side
+        floor = cfg.atr_stop_mult_range * plan.atr + spread  # smaller of the two k values
+        assert plan.stop_dist >= floor - 1e-9
