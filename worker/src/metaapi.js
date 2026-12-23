@@ -3,8 +3,9 @@ import { SYMBOLS } from "./universe.js";
 import { validateLotSize } from "./tradeSettings.js";
 
 // MetaApi bridge: each user connects their own MT4/MT5 broker account (any
-// broker they already have). Orders are placed only after the user confirms
-// each one (manual mode); there is no auto trading. The MT password is sent
+// broker they already have). Manual mode places an order only after the user
+// confirms it; auto mode (opt-in per user, off by default, kill switch wins)
+// places new signals on the scheduled sweep. The MT password is sent
 // once to MetaApi provisioning and never stored. Trading funds never touch
 // this app: users deposit/withdraw directly with their broker through the
 // broker's approved payment methods. Access fees are separate (billing.js).
@@ -70,7 +71,9 @@ function publicAccount(row) {
     platform: row.platform,
     account_type: row.account_type,
     kill_switch: Boolean(row.kill_switch),
-    mode: "manual-confirm",
+    mode: row.auto_trade ? "auto" : "manual-confirm",
+    auto_trade: Boolean(row.auto_trade),
+    auto_max_trades_day: Number(row.auto_max_trades_day || 5),
   };
 }
 
@@ -159,7 +162,22 @@ export function validateTrade(body) {
   if (entry !== null && takeProfit !== null && (side === "BUY" ? takeProfit <= entry : takeProfit >= entry)) {
     throw new ApiError(422, "take profit is on the wrong side of entry");
   }
-  return { symbol, side, volume, stopLoss, takeProfit };
+  if (entry !== null && stopLoss !== null && takeProfit !== null) {
+    const risk = Math.abs(entry - stopLoss);
+    const reward = Math.abs(takeProfit - entry);
+    if (risk <= 0 || reward / risk < 1.4) {
+      throw new ApiError(422, "take profit must be at least 1.4x the stop distance (signal plans are 1.5R)");
+    }
+  }
+  const runner = body.runner == null ? null : Number(body.runner);
+  if (runner !== null && (!Number.isFinite(runner) || runner <= 0)) {
+    throw new ApiError(422, "runner must be a positive price");
+  }
+  if (entry !== null && runner !== null && takeProfit !== null
+      && (side === "BUY" ? runner < takeProfit : runner > takeProfit)) {
+    throw new ApiError(422, "runner target must be beyond the first take profit");
+  }
+  return { symbol, side, volume, stopLoss, takeProfit, runner };
 }
 
 /** Place one market order on the user's own MT account, after their confirm. */
@@ -172,44 +190,84 @@ export async function executeTrade(env, user, body, fetchImpl = fetch, now = Dat
   if (row.account_type === "live" && body.confirm_live !== true) {
     throw new ApiError(422, "this is a live account: confirm the live order explicitly");
   }
-  const payload = {
-    actionType: trade.side === "BUY" ? "ORDER_TYPE_BUY" : "ORDER_TYPE_SELL",
-    symbol: trade.symbol,
-    volume: trade.volume,
-    comment: "klevs FX signal",
-  };
-  if (trade.stopLoss !== null) payload.stopLoss = trade.stopLoss;
-  if (trade.takeProfit !== null) payload.takeProfit = trade.takeProfit;
+  // Signal plan: 50% off at TP1 (1.5R), runner to the stretch target, same
+  // stop on both. Split into two broker orders when the lot size allows;
+  // a 0.01-lot trade stays whole at TP1.
+  const legs = [];
+  if (trade.runner !== null && trade.takeProfit !== null && trade.volume >= 0.02) {
+    const first = Math.floor(trade.volume * 50) / 100;
+    legs.push({ volume: first, takeProfit: trade.takeProfit, label: "TP1" });
+    legs.push({ volume: Math.round((trade.volume - first) * 100) / 100, takeProfit: trade.runner, label: "runner" });
+  } else {
+    legs.push({ volume: trade.volume, takeProfit: trade.takeProfit, label: "TP1" });
+  }
 
   let status = "sent";
-  let orderId = null;
-  let detail = null;
+  const orderIds = [];
+  const details = [];
   try {
-    const result = await metaFetch(
-      env,
-      `${clientBase(env)}/users/current/accounts/${row.metaapi_account_id}/trade`,
-      { method: "POST", body: JSON.stringify(payload) },
-      fetchImpl,
-    );
-    orderId = result?.orderId || result?.positionId || null;
-    detail = result?.stringCode || result?.description || null;
-    if (detail && detail !== "TRADE_RETCODE_DONE") status = "rejected";
+    for (const leg of legs) {
+      const payload = {
+        actionType: trade.side === "BUY" ? "ORDER_TYPE_BUY" : "ORDER_TYPE_SELL",
+        symbol: trade.symbol,
+        volume: leg.volume,
+        comment: `klevs FX signal ${leg.label}`,
+      };
+      if (trade.stopLoss !== null) payload.stopLoss = trade.stopLoss;
+      if (leg.takeProfit !== null) payload.takeProfit = leg.takeProfit;
+      const result = await metaFetch(
+        env,
+        `${clientBase(env)}/users/current/accounts/${row.metaapi_account_id}/trade`,
+        { method: "POST", body: JSON.stringify(payload) },
+        fetchImpl,
+      );
+      if (result?.orderId || result?.positionId) orderIds.push(result.orderId || result.positionId);
+      const code = result?.stringCode || result?.description || null;
+      if (code) details.push(`${leg.label}:${code}`);
+      if (code && code !== "TRADE_RETCODE_DONE") status = "rejected";
+    }
   } catch (err) {
-    status = "failed";
-    detail = err.message;
-    await recordOrder(db, user, trade, status, orderId, detail, now);
+    await recordOrder(db, user, trade, "failed", orderIds.join(",") || null,
+      `${details.join(" ")} ${err.message}`.trim(), now, body.signal_key || null);
     throw err;
   }
-  await recordOrder(db, user, trade, status, orderId, detail, now);
-  return { status, order_id: orderId, detail, ...trade, account_type: row.account_type };
+  const detail = details.join(" ") || null;
+  await recordOrder(db, user, trade, status, orderIds.join(",") || null, detail, now, body.signal_key || null);
+  return { status, order_id: orderIds[0] || null, order_ids: orderIds, detail, ...trade, account_type: row.account_type };
 }
 
-async function recordOrder(db, user, trade, status, orderId, detail, now) {
+async function recordOrder(db, user, trade, status, orderId, detail, now, signalKey = null) {
   await db
     .prepare(`INSERT INTO mt_trade_orders
-                (user_id, symbol, side, volume, stop_loss, take_profit, status, broker_order_id, detail, created_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+                (user_id, symbol, side, volume, stop_loss, take_profit, status, broker_order_id, detail, created_at, signal_key)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(user.id, trade.symbol, trade.side, trade.volume, trade.stopLoss, trade.takeProfit,
-      status, orderId ? String(orderId) : null, detail ? String(detail).slice(0, 300) : null, now)
+      status, orderId ? String(orderId) : null, detail ? String(detail).slice(0, 300) : null, now, signalKey)
     .run();
+}
+
+/** Turn auto-trade on/off for the user's connected account. Off by default. */
+export async function setAutoTrade(env, user, body, now = Date.now() / 1000) {
+  if (!body || typeof body.auto_trade !== "boolean") {
+    throw new ApiError(422, "send auto_trade: true to place new signals automatically, false for manual-confirm only");
+  }
+  const db = requireDatabase(env);
+  const row = await db.prepare("SELECT * FROM user_mt_accounts WHERE user_id = ?").bind(user.id).first();
+  if (!row) throw new ApiError(422, "connect your MT4/MT5 broker account first");
+  if (body.auto_trade && row.kill_switch) {
+    throw new ApiError(403, "kill switch is on — turn it off before enabling auto-trade");
+  }
+  if (body.auto_trade && row.account_type === "live" && body.confirm_live_auto !== true) {
+    throw new ApiError(422, "this is a live account: confirm auto-trading on live money explicitly");
+  }
+  let maxDay = Number(row.auto_max_trades_day || 5);
+  if (body.auto_max_trades_day != null) {
+    maxDay = Number(body.auto_max_trades_day);
+    if (!Number.isInteger(maxDay) || maxDay < 1 || maxDay > 20) {
+      throw new ApiError(422, "auto_max_trades_day must be a whole number from 1 to 20");
+    }
+  }
+  await db.prepare("UPDATE user_mt_accounts SET auto_trade = ?, auto_max_trades_day = ?, updated_at = ? WHERE user_id = ?")
+    .bind(body.auto_trade ? 1 : 0, maxDay, now, user.id).run();
+  return getMtAccount(env, user);
 }

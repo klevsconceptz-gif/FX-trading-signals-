@@ -58,7 +58,8 @@ import { backtestResponse, listBacktests } from "./backtest.js";
 import { getTradeSettings, updateTradeSettings } from "./tradeSettings.js";
 import { getBrokerChoice, updateBrokerChoice } from "./brokerChoice.js";
 import { bestFit, listBrokers, parseCriteria } from "./brokers.js";
-import { connectMtAccount, disconnectMtAccount, executeTrade, getMtAccount, setKillSwitch } from "./metaapi.js";
+import { connectMtAccount, disconnectMtAccount, executeTrade, getMtAccount, setAutoTrade, setKillSwitch } from "./metaapi.js";
+import { runAutoTrades } from "./autoTrade.js";
 
 const APP_NAME = "klevs FX trading App";
 const VERSION = "1.0.0";
@@ -308,6 +309,10 @@ async function handleApi(request, env) {
     const user = await authenticated(env, request);
     return jsonResponse(await setKillSwitch(env, user, await parseJson(request)));
   }
+  if (path === "/api/me/mt-account/auto-trade" && method === "PUT") {
+    const { user } = await requirePaidAccess(env, request);
+    return jsonResponse(await setAutoTrade(env, user, await parseJson(request)));
+  }
   if (path === "/api/me/mt-account/trade" && method === "POST") {
     const { user } = await requirePaidAccess(env, request);
     return jsonResponse(await executeTrade(env, user, await parseJson(request)));
@@ -387,6 +392,11 @@ function withHeaders(response, extra) {
 export default {
   // Cron (see triggers.crons in wrangler.jsonc): post new or changed signals to Telegram.
   async scheduled(_event, env, ctx) {
+    ctx.waitUntil(
+      runAutoTrades(env).catch((error) => {
+        console.error("Auto-trade sweep failed", error?.name || "Error", error?.status || "");
+      }),
+    );
     ctx.waitUntil(
       postSignalUpdates(env).catch((error) => {
         console.error("Telegram signal post failed", error?.name || "Error", error?.status || "");
