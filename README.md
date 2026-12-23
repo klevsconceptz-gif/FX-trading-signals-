@@ -296,7 +296,7 @@ All knobs live in `fxbot/config.py`:
   per currency, min R:R 1.5. Daily-loss and drawdown settings are not live-enforced
   because this app tracks no account P&L.
 - **SignalConfig** — factor weights, entry threshold 0.25, ATR stop/runner-target
-  multipliers (SL 1.5 / runner 2.5 trend, 1.2 / 1.8 range), partial-profit R and fraction
+  multipliers (SL 1.75 / runner 2.5 trend, 1.5 / 1.8 range, floored at k*ATR + spread), partial-profit R and fraction
 - **MLConfig** — horizon 8 bars, HistGradientBoosting, time-ordered 80/20 split;
   forward-label overlap is purged at the train/test boundary
 - **DataConfig** — timeframe `1h` or `1d`, 3000 bars, provider order, synthetic seed
