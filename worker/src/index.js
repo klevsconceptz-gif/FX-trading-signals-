@@ -58,6 +58,7 @@ import { backtestResponse, listBacktests } from "./backtest.js";
 import { getTradeSettings, updateTradeSettings } from "./tradeSettings.js";
 import { getBrokerChoice, updateBrokerChoice } from "./brokerChoice.js";
 import { bestFit, listBrokers, parseCriteria } from "./brokers.js";
+import { connectMtAccount, disconnectMtAccount, executeTrade, getMtAccount, setKillSwitch } from "./metaapi.js";
 
 const APP_NAME = "klevs FX trading App";
 const VERSION = "1.0.0";
@@ -287,6 +288,29 @@ async function handleApi(request, env) {
   if (path === "/api/me/broker" && method === "PUT") {
     const user = await authenticated(env, request);
     return jsonResponse(await updateBrokerChoice(env, user, await parseJson(request)));
+  }
+
+  // The user's own MT4/MT5 account via MetaApi. Manual-confirm orders only;
+  // trading funds stay with the user's broker (see worker/src/metaapi.js).
+  if (path === "/api/me/mt-account" && method === "GET") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await getMtAccount(env, user));
+  }
+  if (path === "/api/me/mt-account" && method === "POST") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await connectMtAccount(env, user, await parseJson(request)));
+  }
+  if (path === "/api/me/mt-account" && method === "DELETE") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await disconnectMtAccount(env, user));
+  }
+  if (path === "/api/me/mt-account/kill-switch" && method === "PUT") {
+    const user = await authenticated(env, request);
+    return jsonResponse(await setKillSwitch(env, user, await parseJson(request)));
+  }
+  if (path === "/api/me/mt-account/trade" && method === "POST") {
+    const { user } = await requirePaidAccess(env, request);
+    return jsonResponse(await executeTrade(env, user, await parseJson(request)));
   }
 
   // Public broker information: no account, no orders, no money. See worker/src/brokers.js.
