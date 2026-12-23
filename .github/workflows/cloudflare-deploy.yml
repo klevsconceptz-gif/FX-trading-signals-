@@ -103,6 +103,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_POST_SECRET: ${{ secrets.TELEGRAM_POST_SECRET }}
+          METAAPI_TOKEN: ${{ secrets.METAAPI_TOKEN }}
         run: |
           report=""
           for n in ADMIN_USERNAME ADMIN_PASSWORD ADMIN_EMAIL_ADDRESS KFX_ADMIN_PHONE KLEVS_RESET_EMAIL_TOKEN TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID TELEGRAM_POST_SECRET; do
@@ -169,6 +170,7 @@ jobs:
           put_secret TELEGRAM_BOT_TOKEN "$TELEGRAM_BOT_TOKEN"
           put_secret TELEGRAM_CHAT_ID "$TELEGRAM_CHAT_ID"
           put_secret TELEGRAM_POST_SECRET "$TELEGRAM_POST_SECRET"
+          put_secret METAAPI_TOKEN "$METAAPI_TOKEN"
 
       - name: Deploy the Pages site
         if: ${{ inputs.deploy_pages }}
