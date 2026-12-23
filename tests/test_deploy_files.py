@@ -258,6 +258,21 @@ def test_deploy_reports_secret_presence_without_values():
 
 
 
+def test_every_put_secret_variable_is_mapped_in_step_env():
+    # Regression (deploy run #82): the step referenced $METAAPI_TOKEN under `set -u`
+    # without mapping it in the step env, aborting the deploy. Every variable the
+    # step passes to put_secret must be mapped from secrets in that step's env.
+    text = _workflow_text()
+    step = text.split("- name: Set Worker secrets from build secrets", 1)[1].split("- name: Deploy the Pages site", 1)[0]
+    env_block, run_block = step.split("run: |", 1)
+    mapped = set(re.findall(r"^\s+([A-Z][A-Z0-9_]+): \$\{\{ secrets\.", env_block, re.M))
+    used = re.findall(r'put_secret ([A-Z][A-Z0-9_]+) "\$([A-Z][A-Z0-9_]+)"', run_block)
+    assert used, "expected put_secret calls in the deploy workflow"
+    for name, var in used:
+        assert name == var, f"put_secret {name} should pass ${name}, not ${var}"
+        assert var in mapped, f"${var} is used in the step but not mapped in its env (unbound under set -u)"
+
+
 def test_telegram_chat_id_format_is_checked_without_printing_value():
     publish = _workflow_text(SIGNALS_WORKFLOW)
     assert "^-?[0-9]+$" in publish
