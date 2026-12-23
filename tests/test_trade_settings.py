@@ -36,6 +36,10 @@ def test_page_has_the_lot_control_and_uses_the_per_lot_figures():
     assert '"/api/me/trade-settings"' in app
     assert "ins.risk_per_lot" in app and "ins.reward_per_lot" in app
     assert "TRADE = { lotSize: null, loaded: false }" in app   # cleared on logout
+    # the user's lots apply on every surface that shows size/risk, not just cards
+    assert "function displayLots(p)" in app and "function displayRisk(p)" in app
+    assert "displayLots(p).toFixed(2)" in app          # signals table + pair detail
+    assert app.count("if (SCAN) renderScan();") >= 2   # load + save re-render all
 
 
 def test_published_instructions_carry_the_per_lot_fields_the_page_reads():
