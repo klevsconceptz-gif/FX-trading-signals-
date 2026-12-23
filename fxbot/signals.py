@@ -17,8 +17,9 @@ strength      base-currency strength minus quote-currency strength
 A composite beyond ``entry_threshold`` emits a BUY / SELL trade plan with
 volatility-adaptive levels:
 
-* stop-loss  = entry ∓ k_sl · ATR  (1.5x trend / 1.2x range; research
-  consensus for FX intraday/swing), clamped beyond recent structure;
+* stop-loss  = entry ∓ k_sl · ATR  (1.75x trend / 1.5x range; research
+  consensus for FX intraday/swing), floored at k_sl · ATR + one typical spread
+  and only ever widened (never tightened) beyond recent structure;
 * first partial target = entry ± ``max(partial_profit_r, min_risk_reward)`` × stop distance;
 * runner target = at least 3R / the regime's ATR target, adjusted for structure;
 * after the partial fill, move the stop to breakeven and manage the runner to target2.
@@ -248,13 +249,22 @@ def build_plan(symbol: str, ind: pd.DataFrame, cfg: SignalConfig,
             notes.append(f"Volatility forecast {(forecast.vol_ratio - 1) * 100:+.0f}% "
                          f"— stop widened to {k_sl:.2f} ATR.")
         partial_r = max(cfg.partial_profit_r, cfg.min_risk_reward)
+        # Stop-distance floor: k_sl * ATR plus one typical spread, so ordinary
+        # bid/ask width cannot trigger the stop by itself. Structure refinement
+        # below may only widen the stop beyond this floor (up to the 1.4x cap);
+        # it must never tighten it inside the floor, or the stop — and the 1.5R
+        # target derived from it — collapses into market noise.
+        ins = BY_SYMBOL.get(symbol)
+        spread = (ins.typical_spread_pips * ins.pip) if ins else 0.0
+        min_dist = k_sl * atr_v + spread
+        max_dist = k_sl * atr_v * 1.4 + spread
         if side == "BUY":
-            stop = close - k_sl * atr_v
-            # structure refinement: pull stop below nearest support if sensible
+            stop = close - min_dist
+            # structure refinement: widen stop below nearest support if sensible
             supports = [s for s in sr["support"] if s < close]
             if supports:
                 struct = supports[-1] - 0.25 * atr_v
-                if close - struct < k_sl * atr_v * 1.4:
+                if min_dist < close - struct <= max_dist:
                     stop = struct
             risk = close - stop
             # `target` is the actual first partial exit; `target2` is the runner target.
@@ -265,11 +275,11 @@ def build_plan(symbol: str, ind: pd.DataFrame, cfg: SignalConfig,
             if resistances:
                 target2 = max(target2, resistances[-1])
         else:
-            stop = close + k_sl * atr_v
+            stop = close + min_dist
             resistances = [r for r in sr["resistance"] if r > close]
             if resistances:
                 struct = resistances[-1] + 0.25 * atr_v
-                if struct - close < k_sl * atr_v * 1.4:
+                if min_dist < struct - close <= max_dist:
                     stop = struct
             risk = stop - close
             target = close - partial_r * risk

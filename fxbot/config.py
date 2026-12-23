@@ -45,10 +45,12 @@ class SignalConfig:
     w_breakout: float = 0.10
     w_ml: float = 0.20
     w_strength: float = 0.10
-    # ATR stop / target multipliers (research: 1.5x-2x SL, 2.5x TP for FX)
-    atr_stop_mult: float = 1.5
+    # ATR stop / target multipliers (research: 1.5x-2x SL, 2.5x TP for FX).
+    # Stops widened 2026-12-22 (trend 1.5->1.75, range 1.2->1.5) and floored at
+    # k*ATR + one typical spread: structure may widen a stop, never tighten it.
+    atr_stop_mult: float = 1.75
     atr_target_mult: float = 2.5
-    atr_stop_mult_range: float = 1.2
+    atr_stop_mult_range: float = 1.5
     atr_target_mult_range: float = 1.8
     # partial profit plan: take 50% off at this R multiple, trail the rest
     partial_profit_r: float = 1.5
