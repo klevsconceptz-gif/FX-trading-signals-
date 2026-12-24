@@ -298,3 +298,16 @@ footer { padding: 29px 20px; background: rgba(10, 18, 29, 0.92); border-color: r
 /* Telegram community section (landing): anchors styled as buttons */
 a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .telegram-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/* UI/UX fix pass: email alerts form + touch targets + mobile stacking */
+#alerts-form{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#alerts-form label{flex:1 0 100%;font-weight:600}
+#alerts-email{flex:1 1 240px;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border,#2a3a4d);background:var(--panel,#101a28);color:inherit;font-size:16px}
+#alerts-form button{min-height:48px;padding:12px 20px;border-radius:12px;font-weight:700;cursor:pointer}
+#alerts-status{flex:1 0 100%;min-height:1.2em}
+.theme-switcher button{min-height:40px;padding:8px 14px}
+@media (max-width:640px){
+  #alerts-form{flex-direction:column;align-items:stretch}
+  #alerts-form button{width:100%}
+  .theme-switcher{flex-wrap:wrap;justify-content:center}
+}
