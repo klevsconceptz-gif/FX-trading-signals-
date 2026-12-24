@@ -63,7 +63,11 @@ def test_build_copies_crawler_files_to_site_root():
 def test_manifest_is_valid_json_with_an_icon():
     manifest = json.loads(_read(STATIC / "site.webmanifest"))
     assert manifest["display"] == "standalone"
-    assert manifest["icons"] and manifest["icons"][0]["src"].endswith("favicon.svg")
+    sizes = {icon["sizes"] for icon in manifest["icons"]}
+    assert {"192x192", "512x512"} <= sizes  # Android install requires PNG icons
+    assert manifest["start_url"] == "/app/"
+    for icon in manifest["icons"]:
+        assert (STATIC / icon["src"].removeprefix("/static/")).exists(), icon["src"]
 
 
 def test_responsive_stylesheet_loads_last_on_every_page():
