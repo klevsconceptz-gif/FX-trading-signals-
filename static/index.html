@@ -152,6 +152,10 @@
     <div class="card">
       <h2>Trade Signals — All Assets
         <span class="hint" id="signal-count"></span>
+        <span class="hint" style="display:block;margin:6px 0 0">How to read: <strong>BUY</strong> = price expected to rise,
+        <strong>SELL</strong> = expected to fall, <strong>WAIT</strong> = no trade. Entry = where to open,
+        Stop loss = where the trade closes to limit loss, TP1 = first profit target (half closes),
+        Runner = second target for the rest. Confidence and chances are estimates, not guarantees.</span>
       </h2>
       <div class="table-wrap">
         <table id="signals-table">
@@ -159,20 +163,20 @@
             <tr>
               <th data-sort="display">Pair</th>
               <th data-sort="side">Instruction</th>
-              <th data-sort="confidence">Conf.</th>
-              <th data-sort="regime">Regime</th>
+              <th data-sort="confidence">Confidence</th>
+              <th data-sort="regime">Market type</th>
               <th data-sort="price">Price</th>
-              <th data-sort="p_up">P(up)</th>
-              <th data-sort="p_target_first">P(first target)</th>
-              <th data-sort="expected_move_pct">Pred. move</th>
-              <th data-sort="entry">Entry</th>
-              <th data-sort="target">Take profit</th>
+              <th data-sort="p_up">Chance price rises</th>
+              <th data-sort="p_target_first">Chance TP1 hits first</th>
+              <th data-sort="expected_move_pct">Expected move</th>
+              <th data-sort="entry">Entry price</th>
+              <th data-sort="target">Take profit (TP1)</th>
               <th data-sort="stop">Stop loss</th>
-              <th data-sort="target2">Runner target</th>
-              <th data-sort="risk_reward">R:R</th>
-              <th data-sort="lots">Size (lots)</th>
-              <th data-sort="risk_amount">Risk $</th>
-              <th data-sort="time_stop_bars">Time stop</th>
+              <th data-sort="target2">Runner target (TP2)</th>
+              <th data-sort="risk_reward">Reward : Risk</th>
+              <th data-sort="lots">Trade size (lots)</th>
+              <th data-sort="risk_amount">Money at risk $</th>
+              <th data-sort="time_stop_bars">Close by (time stop)</th>
             </tr>
           </thead>
           <tbody></tbody>
