@@ -44,6 +44,8 @@ await copyFile(path.join(staticDir, "admin.html"), path.join(outputDir, "admin",
 
 // Crawler files must sit at the site root.
 await copyFile(path.join(staticDir, "robots.txt"), path.join(outputDir, "robots.txt"));
+// Service worker must sit at the root to control the whole scope.
+await copyFile(path.join(staticDir, "sw.js"), path.join(outputDir, "sw.js"));
 await copyFile(path.join(staticDir, "sitemap.xml"), path.join(outputDir, "sitemap.xml"));
 // Pages reads response headers from a _headers file at the site root.
 await copyFile(path.join(staticDir, "_headers"), path.join(outputDir, "_headers"));
