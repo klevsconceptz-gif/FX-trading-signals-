@@ -392,6 +392,16 @@
 </section>
 
 <!-- ===== TELEGRAM COMMUNITY ===== -->
+    <section class="card" id="email-alerts">
+      <h2>Get signal alerts by email</h2>
+      <p>Enter your email and we will send FX buy/sell signal alerts to your inbox. No spam, unsubscribe anytime.</p>
+      <form id="alerts-form">
+        <label for="alerts-email">Your email address</label>
+        <input id="alerts-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+        <button type="submit">Send me alerts</button>
+        <span class="hint" id="alerts-status" role="status"></span>
+      </form>
+    </section>
 <section id="telegram" class="section">
   <h2>Join us on Telegram</h2>
   <p class="sub">Follow the live signal chat, or get help from the support group.</p>
@@ -445,5 +455,21 @@
 <script src="/static/landing.js"></script>
 <script src="/static/themes.js" defer></script>
 <script src="/static/install.js" defer></script>
+<script>
+document.getElementById("alerts-form").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var status = document.getElementById("alerts-status");
+  var email = document.getElementById("alerts-email").value;
+  status.textContent = "Saving…";
+  try {
+    var res = await fetch("/api/alerts/subscribe", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, source: "landing" }) });
+    var body = await res.json().catch(function () { return {}; });
+    status.textContent = res.ok ? body.message : (body.detail || "Could not save. Check the email and try again.");
+    if (res.ok) e.target.reset();
+  } catch (err) { status.textContent = "Network error. Try again."; }
+});
+</script>
 </body>
 </html>
