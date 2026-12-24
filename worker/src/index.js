@@ -60,6 +60,7 @@ import { getBrokerChoice, updateBrokerChoice } from "./brokerChoice.js";
 import { bestFit, listBrokers, parseCriteria } from "./brokers.js";
 import { connectMtAccount, disconnectMtAccount, executeTrade, getMtAccount, setAutoTrade, setKillSwitch } from "./metaapi.js";
 import { runAutoTrades } from "./autoTrade.js";
+import { listEmailSubscribers, subscribeEmail, unsubscribeEmail } from "./emailAlerts.js";
 
 const APP_NAME = "klevs FX trading App";
 const VERSION = "1.0.0";
@@ -94,6 +95,16 @@ async function handleApi(request, env) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
 
+  if (path === "/api/alerts/subscribe" && method === "POST") {
+    return jsonResponse(await subscribeEmail(env, await parseJson(request)));
+  }
+  if (path === "/api/alerts/unsubscribe" && method === "POST") {
+    return jsonResponse(await unsubscribeEmail(env, await parseJson(request)));
+  }
+  if (path === "/api/admin/alert-subscribers" && method === "GET") {
+    await requireAdmin(env, request);
+    return jsonResponse(await listEmailSubscribers(env));
+  }
   if (path === "/api/health" && method === "GET") {
     const db = requireDatabase(env);
     requireKV(env);
