@@ -1,14 +1,42 @@
 {
+  "id": "/app/",
   "name": "klevs FX trading App",
   "short_name": "KFX",
-  "description": "FX buy and sell instructions with predicted outcome, take-profit, stop-loss and time-stop.",
-  "start_url": "/",
+  "description": "FX buy and sell instructions with predicted outcome, take-profit, stop-loss, auto-trade and time-stop.",
+  "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#09111c",
   "theme_color": "#09111c",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
   "icons": [
-    { "src": "/static/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
